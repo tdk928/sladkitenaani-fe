@@ -1,60 +1,157 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
-import { euro, STATUS_LABEL } from '../types'
+import { byNewest, euro, STATUS_LABEL } from '../types'
 import type { Order, OrderStatus } from '../types'
 
 const STATUSES = Object.keys(STATUS_LABEL) as OrderStatus[]
 
-export function AdminPage() {
-  const [orders, setOrders] = useState<Order[]>([])
-  const [error, setError] = useState('')
+const DELIVERY_LABEL = {
+  ADDRESS: 'До адрес',
+  ECONT_OFFICE: 'Еконт',
+  SPEEDY_OFFICE: 'Спиди',
+} as const
 
-  function load() {
-    api<Order[]>('/api/admin/orders')
-      .then(setOrders)
-      .catch((reason: unknown) => setError(reason instanceof Error ? reason.message : 'Поръчките не се заредиха.'))
-  }
+function StatusEditor({ order, onSaved }: { order: Order; onSaved: (order: Order) => void }) {
+  const [status, setStatus] = useState(order.status)
+  const [pending, setPending] = useState(false)
+  const [saved, setSaved] = useState(false)
+  const [error, setError] = useState('')
+  const changed = status !== order.status
 
   useEffect(() => {
-    load()
-  }, [])
+    setStatus(order.status)
+  }, [order.status])
 
-  async function changeStatus(order: Order, status: OrderStatus) {
+  async function save() {
+    setPending(true)
+    setSaved(false)
     setError('')
     try {
       const updated = await api<Order>(`/api/admin/orders/${order.id}/status`, {
         method: 'PATCH',
         body: JSON.stringify({ status }),
       })
-      setOrders((current) => current.map((item) => item.id === updated.id ? updated : item))
+      onSaved(updated)
+      setSaved(true)
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Статусът не се смени.')
+    } finally {
+      setPending(false)
     }
   }
 
   return (
-    <section className="wrap">
-      <h1>Поръчки за обаждане</h1>
-      <p>В края на деня минаваш списъка, звъниш и сменяш статуса, след като клиентът потвърди.</p>
+    <div className="status-dock">
+      <div className="status-pills" role="radiogroup" aria-label="Статус">
+        {STATUSES.map((item) => (
+          <button
+            key={item}
+            type="button"
+            role="radio"
+            aria-checked={status === item}
+            className={`pill pill-${item}${status === item ? ' on' : ''}${order.status === item ? ' current' : ''}`}
+            onClick={() => { setStatus(item); setSaved(false) }}
+          >
+            {STATUS_LABEL[item]}
+          </button>
+        ))}
+      </div>
+      <button
+        type="button"
+        className={`save${saved ? ' saved' : ''}`}
+        disabled={!changed || pending}
+        onClick={() => void save()}
+      >
+        {pending ? 'Записвам…' : saved ? 'Записано' : 'Запази'}
+      </button>
+      <p className={`save-note${saved ? ' on' : ''}`} aria-live="polite">
+        {saved ? 'Статусът е записан.' : error}
+      </p>
+    </div>
+  )
+}
+
+function filterSummary(status: OrderStatus, count: number) {
+  if (status === 'PENDING') {
+    if (count === 0) return 'Няма поръчки, които чакат обаждане.'
+    return count === 1 ? '1 поръчка чака преглед' : `${count} поръчки чакат преглед`
+  }
+  const label = STATUS_LABEL[status]
+  if (count === 0) return `Няма поръчки със статус „${label}“.`
+  return count === 1 ? `1 поръчка · ${label}` : `${count} поръчки · ${label}`
+}
+
+export function AdminPage() {
+  const [orders, setOrders] = useState<Order[] | null>(null)
+  const [filter, setFilter] = useState<OrderStatus>('PENDING')
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    api<Order[]>('/api/admin/orders')
+      .then((found) => setOrders(byNewest(found)))
+      .catch((reason: unknown) => setError(reason instanceof Error ? reason.message : 'Поръчките не се заредиха.'))
+  }, [])
+
+  const visible = orders?.filter((order) => order.status === filter) ?? null
+
+  return (
+    <section className="wrap admin">
+      <header className="admin-head">
+        <div>
+          <p className="eyebrow">Кухнята</p>
+          <h1>Поръчки</h1>
+        </div>
+        <p>{visible === null ? 'Зареждане…' : filterSummary(filter, visible.length)}</p>
+      </header>
+      <div className="chips" role="tablist" aria-label="Филтър по статус">
+        {STATUSES.map((status) => (
+          <button
+            key={status}
+            type="button"
+            role="tab"
+            aria-selected={filter === status}
+            className={filter === status ? 'chip on' : 'chip'}
+            onClick={() => setFilter(status)}
+          >
+            {STATUS_LABEL[status]}
+          </button>
+        ))}
+      </div>
       {error && <p className="alert">{error}</p>}
       <div className="orders">
-        {orders.map((order) => (
-          <article key={order.id}>
+        {visible?.length === 0 && (
+          <div className="glass-panel">
+            <h2>{filterSummary(filter, 0)}</h2>
+          </div>
+        )}
+        {visible?.map((order) => (
+          <article key={order.id} className={`ticket ticket-${order.status}`}>
             <header>
-              <strong>{order.orderNumber}</strong>
-              <a href={`tel:${order.phone}`}>{order.phone}</a>
+              <div>
+                <strong>{order.orderNumber}</strong>
+                <span className={`badge badge-${order.status}`}>{STATUS_LABEL[order.status]}</span>
+              </div>
             </header>
-            <p>{order.firstName} {order.middleName} {order.lastName} · {order.city}</p>
-            <p>{order.address}{order.officeName ? ` · ${order.officeName}` : ''}</p>
-            <p>{order.items.map((item) => `${item.quantity} × ${item.productName}`).join(', ')}</p>
-            <p>{order.itemCount} бр. в тази поръчка · {order.customerCookieCount} бр. общо за този телефон · {euro(order.total)} · за {order.readyOn}</p>
-            {order.note && <p className="hint">{order.note}</p>}
-            <label>
-              Статус
-              <select value={order.status} onChange={(event) => void changeStatus(order, event.target.value as OrderStatus)}>
-                {STATUSES.map((status) => <option key={status} value={status}>{STATUS_LABEL[status]}</option>)}
-              </select>
-            </label>
+            <div className="ticket-body">
+              <div>
+                <h2>{order.firstName} {order.lastName}</h2>
+                <a className="call" href={`tel:${order.phone}`}>{order.phone}</a>
+                <p>{order.city || 'Без населено място'}</p>
+                <p>{order.address}</p>
+                {order.officeName && <p>{DELIVERY_LABEL[order.deliveryMethod]} · {order.officeName}</p>}
+                {order.note && <p className="note">{order.note}</p>}
+              </div>
+              <ul className="facts">
+                <li><span>Бройки</span><strong>{order.itemCount} бр.</strong></li>
+                <li><span>Сума</span><strong>{euro(order.total)}</strong></li>
+                <li><span>Готови за</span><strong>{order.readyOn}</strong></li>
+              </ul>
+            </div>
+            <p className="items">{order.items.map((item) => `${item.quantity} × ${item.productName}`).join('   ·   ')}</p>
+            <StatusEditor
+              order={order}
+              onSaved={(updated) => setOrders((current) => current === null ? current : byNewest(current.map((item) => item.id === updated.id ? updated : item)))}
+            />
           </article>
         ))}
       </div>

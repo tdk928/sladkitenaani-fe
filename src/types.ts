@@ -17,11 +17,10 @@ export type Product = {
 export type Profile = {
   id: string
   firstName: string
-  middleName: string | null
   lastName: string
   email: string
   phone: string
-  city: string
+  city: string | null
   address: string | null
   role: 'CUSTOMER' | 'ADMIN'
 }
@@ -38,7 +37,6 @@ export type Order = {
   status: OrderStatus
   placedAsGuest: boolean
   firstName: string
-  middleName: string | null
   lastName: string
   phone: string
   email: string | null
@@ -73,6 +71,10 @@ export const STATUS_LABEL: Record<OrderStatus, string> = {
   SHIPPED: 'Изпратена',
   COMPLETED: 'Завършена',
   CANCELLED: 'Отказана',
+}
+
+export function byNewest(orders: Order[]) {
+  return [...orders].sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.orderNumber.localeCompare(a.orderNumber))
 }
 
 export function euro(value: number) {

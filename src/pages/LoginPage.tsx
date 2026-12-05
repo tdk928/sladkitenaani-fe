@@ -15,8 +15,8 @@ export function LoginPage() {
     setPending(true)
     setError('')
     try {
-      await login(String(data.get('email')), String(data.get('password')))
-      navigate('/checkout')
+      const next = await login(String(data.get('email')), String(data.get('password')))
+      navigate(next.role === 'ADMIN' ? '/admin' : '/')
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Входът не мина.')
     } finally {
@@ -25,11 +25,12 @@ export function LoginPage() {
   }
 
   return (
-    <section className="wrap narrow">
+    <section className="wrap narrow shop">
+      <p className="eyebrow">Профил</p>
       <h1>Вход</h1>
       <p>С имейл и парола. Ако нямаш профил, можеш и да поръчаш като гост.</p>
       <form className="stack" onSubmit={onSubmit}>
-        <label>Имейл<input name="email" type="email" required autoComplete="email" /></label>
+        <label>Имейл<input name="email" type="text" required autoComplete="username" /></label>
         <label>Парола<input name="password" type="password" required autoComplete="current-password" /></label>
         {error && <p className="alert">{error}</p>}
         <button className="solid" type="submit" disabled={pending}>{pending ? 'Влизане…' : 'Влез'}</button>

@@ -5,7 +5,6 @@ import type { Profile } from './types'
 
 type RegisterInput = {
   firstName: string
-  middleName?: string
   lastName: string
   email: string
   password: string
@@ -17,7 +16,7 @@ type RegisterInput = {
 type AuthValue = {
   profile: Profile | null
   register: (input: RegisterInput) => Promise<void>
-  login: (email: string, password: string) => Promise<void>
+  login: (email: string, password: string) => Promise<Profile>
   logout: () => Promise<void>
   updateProfile: (profile: Profile) => void
 }
@@ -61,6 +60,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         body: JSON.stringify({ email, password }),
       })
       remember(result.token, result.profile)
+      return result.profile
     },
     async logout() {
       await api('/api/auth/logout', { method: 'POST' }).catch(() => undefined)

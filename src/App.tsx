@@ -10,10 +10,21 @@ import { LoginPage } from './pages/LoginPage'
 import { OrdersPage } from './pages/OrdersPage'
 import { RegisterPage } from './pages/RegisterPage'
 
-function Private({ children }: { children: ReactNode }) {
+function ShopperOnly({ children }: { children: ReactNode }) {
+  const { profile } = useAuth()
+  if (profile?.role === 'ADMIN') {
+    return <Navigate to="/admin" replace />
+  }
+  return children
+}
+
+function CustomerOnly({ children }: { children: ReactNode }) {
   const { profile } = useAuth()
   if (!profile) {
     return <Navigate to="/login" replace />
+  }
+  if (profile.role === 'ADMIN') {
+    return <Navigate to="/admin" replace />
   }
   return children
 }
@@ -36,11 +47,11 @@ export default function App() {
       <main>
         <Routes>
           <Route path="/" element={<HomePage />} />
-          <Route path="/cart" element={<CartPage />} />
-          <Route path="/checkout" element={<CheckoutPage />} />
+          <Route path="/cart" element={<ShopperOnly><CartPage /></ShopperOnly>} />
+          <Route path="/checkout" element={<ShopperOnly><CheckoutPage /></ShopperOnly>} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
-          <Route path="/orders" element={<Private><OrdersPage /></Private>} />
+          <Route path="/orders" element={<CustomerOnly><OrdersPage /></CustomerOnly>} />
           <Route path="/admin" element={<AdminOnly><AdminPage /></AdminOnly>} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

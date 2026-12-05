@@ -19,19 +19,24 @@ export function CheckoutPage() {
   if (lines.length === 0 && !done) {
     return (
       <section className="wrap narrow">
-        <h1>Няма какво да поръчаш</h1>
-        <Link className="solid" to="/">Към витрината</Link>
+        <div className="glass-panel">
+          <p className="eyebrow">Поръчка</p>
+          <h1>Няма какво да поръчаш</h1>
+          <Link className="solid" to="/">Към сладките</Link>
+        </div>
       </section>
     )
   }
 
   if (done) {
     return (
-      <section className="wrap narrow done">
-        <p className="eyebrow">Поръчка {done.orderNumber}</p>
-        <h1>Приета. Ани ще се обади.</h1>
-        <p>На {done.phone}. Ако потвърдиш, сладките ще са готови за {done.readyOn}. Плащане при получаване.</p>
-        <Link className="solid" to="/">Обратно към витрината</Link>
+      <section className="wrap narrow">
+        <div className="glass-panel">
+          <p className="eyebrow">Поръчка {done.orderNumber}</p>
+          <h1>Приета. Ани ще се обади.</h1>
+          <p>На {done.phone}. Ако потвърдиш, сладките ще са готови за {done.readyOn}. Плащане при получаване.</p>
+          <Link className="solid" to="/">Обратно към сладките</Link>
+        </div>
       </section>
     )
   }
@@ -65,7 +70,6 @@ export function CheckoutPage() {
         method: 'POST',
         body: JSON.stringify({
           firstName: data.get('firstName'),
-          middleName: data.get('middleName'),
           lastName: data.get('lastName'),
           phone: data.get('phone'),
           email: data.get('email'),
@@ -83,7 +87,6 @@ export function CheckoutPage() {
         updateProfile({
           ...profile,
           firstName: String(data.get('firstName')),
-          middleName: String(data.get('middleName') || '') || null,
           lastName: String(data.get('lastName')),
           phone: order.phone,
           city: String(data.get('city')),
@@ -100,22 +103,35 @@ export function CheckoutPage() {
   }
 
   return (
-    <section className="wrap checkout">
+    <section className="wrap checkout shop">
       <form className="stack" onSubmit={onSubmit}>
         <h1>Доставка</h1>
         <div className="split">
-          <label>Име<input name="firstName" required defaultValue={profile?.firstName ?? ''} /></label>
-          <label>Презиме<input name="middleName" defaultValue={profile?.middleName ?? ''} /></label>
-          <label>Фамилия<input name="lastName" required defaultValue={profile?.lastName ?? ''} /></label>
+          <label>
+            Име
+            <input name="firstName" required defaultValue={profile?.firstName ?? ''} autoComplete="given-name" placeholder="Първо име" />
+          </label>
+          <label>
+            Фамилия
+            <input name="lastName" required defaultValue={profile?.lastName ?? ''} autoComplete="family-name" placeholder="Фамилия" />
+          </label>
         </div>
-        <div className="split">
-          <label>Телефон<input name="phone" required defaultValue={profile?.phone ?? ''} /></label>
-          <label>Имейл<input name="email" type="email" defaultValue={profile?.email ?? ''} placeholder="за потвърждение, по желание" /></label>
-        </div>
-        <div className="split">
-          <label>Град или село<input name="city" required defaultValue={profile?.city ?? ''} /></label>
-          <label>Адрес<input name="address" required defaultValue={profile?.address ?? ''} /></label>
-        </div>
+        <label>
+          Телефон
+          <input name="phone" required defaultValue={profile?.phone ?? ''} autoComplete="tel" placeholder="Телефонът трябва да започва с 08 или с +359" />
+        </label>
+        <label>
+          Имейл
+          <input name="email" type="email" defaultValue={profile?.email ?? ''} autoComplete="email" placeholder="example@example.com" />
+        </label>
+        <label>
+          Населено място
+          <input name="city" required defaultValue={profile?.city ?? ''} autoComplete="address-level2" placeholder="Населено място" />
+        </label>
+        <label>
+          Адрес
+          <textarea name="address" rows={4} required maxLength={1000} defaultValue={profile?.address ?? ''} autoComplete="street-address" placeholder="Адрес за доставка" />
+        </label>
         <fieldset>
           <legend>Къде да пътуват</legend>
           <label className="radio"><input type="radio" name="delivery" checked={delivery === 'ADDRESS'} onChange={() => setDelivery('ADDRESS')} /> До адрес</label>
@@ -125,15 +141,17 @@ export function CheckoutPage() {
         {delivery !== 'ADDRESS' && (
           <label>
             Офис
-            <input name="officeName" required placeholder="например Еконт Младост" />
-            <span className="hint">Пълен падащ списък с офисите иска договор и ключ от куриера. Засега напиши офиса, а Ани го проверява по телефона.</span>
+            <input name="officeName" required placeholder="Име на офиса" />
           </label>
         )}
         <label>
           За коя дата да са готови
           <input name="readyOn" type="date" required min={tomorrow()} defaultValue={tomorrow()} />
         </label>
-        <label>Бележка<textarea name="note" rows={3} placeholder="без орехи, звънни след 17:00…" /></label>
+        <label>
+          Бележка
+          <textarea name="note" rows={3} placeholder="Алергии, час за обаждане или нещо важно" />
+        </label>
         {profile && <label className="radio"><input name="saveToProfile" type="checkbox" defaultChecked /> Запази поправените данни в профила</label>}
         {error && <p className="alert">{error}</p>}
         <button className="solid" type="submit" disabled={pending}>{pending ? 'Изпращане…' : 'Изпрати поръчката'}</button>

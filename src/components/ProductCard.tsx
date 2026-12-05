@@ -1,10 +1,13 @@
+import { useAuth } from '../auth'
+import { useCart } from '../cart'
 import { euro } from '../types'
 import type { Product } from '../types'
-import { useCart } from '../cart'
 
 export function ProductCard({ product }: { product: Product }) {
+  const { profile } = useAuth()
   const { lines, add, setQuantity } = useCart()
   const line = lines.find((item) => item.product.id === product.id)
+  const shopping = profile?.role !== 'ADMIN'
 
   return (
     <article className="card">
@@ -15,7 +18,7 @@ export function ProductCard({ product }: { product: Product }) {
         <p>{product.description}</p>
         <footer>
           <strong>{euro(product.price)}</strong>
-          {line
+          {shopping && line
             ? (
               <div className="stepper">
                 <button type="button" aria-label="Намали" onClick={() => setQuantity(product.id, line.quantity - 1)}>−</button>
@@ -23,7 +26,7 @@ export function ProductCard({ product }: { product: Product }) {
                 <button type="button" aria-label="Увеличи" onClick={() => setQuantity(product.id, line.quantity + 1)}>+</button>
               </div>
             )
-            : <button type="button" className="solid" onClick={() => add(product)}>Добави</button>}
+            : shopping && <button type="button" className="solid" onClick={() => add(product)}>Добави</button>}
         </footer>
       </div>
     </article>

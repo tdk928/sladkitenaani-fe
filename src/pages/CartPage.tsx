@@ -8,17 +8,21 @@ export function CartPage() {
   if (lines.length === 0) {
     return (
       <section className="wrap narrow">
-        <h1>Количката е празна</h1>
-        <p>Добави кутия от витрината и се върни тук.</p>
-        <Link className="solid" to="/">Към сладките</Link>
+        <div className="glass-panel">
+          <p className="eyebrow">Количка</p>
+          <h1>Количката е празна</h1>
+          <p>Добави кутия от витрината и се върни тук.</p>
+          <Link className="solid" to="/">Към сладките</Link>
+        </div>
       </section>
     )
   }
 
   return (
-    <section className="wrap cart-layout">
+    <section className="wrap cart-layout shop">
       <div>
-        <h1>Количка</h1>
+        <p className="eyebrow">Количка</p>
+        <h1>Избраните сладки</h1>
         <ul className="lines">
           {lines.map((line) => (
             <li key={line.product.id}>
