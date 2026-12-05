@@ -1,0 +1,9 @@
+---
+description: Record every branch merged into development
+alwaysApply: true
+---
+
+# Development log
+
+- Work on a branch created from `development`. Do not merge into `development` until the user explicitly says to push there.
+- That merge updates `docs/DEVELOPMENT_LOG.md` with a section for the branch: what it contains and what was implemented.
