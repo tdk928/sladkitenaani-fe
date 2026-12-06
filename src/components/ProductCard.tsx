@@ -1,34 +1,43 @@
+import { Link } from 'react-router'
 import { useAuth } from '../auth'
 import { useCart } from '../cart'
 import { euro } from '../types'
 import type { Product } from '../types'
 
-export function ProductCard({ product }: { product: Product }) {
+export function ProductActions({ product }: { product: Product }) {
   const { profile } = useAuth()
   const { lines, add, setQuantity } = useCart()
   const line = lines.find((item) => item.product.id === product.id)
-  const shopping = profile?.role !== 'ADMIN'
+  if (profile?.role === 'ADMIN') {
+    return null
+  }
+  if (line) {
+    return (
+      <div className="stepper">
+        <button type="button" aria-label="Намали" onClick={() => setQuantity(product.id, line.quantity - 1)}>−</button>
+        <span>{line.quantity}</span>
+        <button type="button" aria-label="Увеличи" onClick={() => setQuantity(product.id, line.quantity + 1)}>+</button>
+      </div>
+    )
+  }
+  return <button type="button" className="solid" onClick={() => add(product)}>Добави</button>
+}
 
+export function ProductCard({ product }: { product: Product }) {
   return (
     <article className="card">
-      <img src={product.imageUrl} alt="" />
-      <div>
-        <p className="unit">{product.unitLabel}</p>
-        <h3>{product.name}</h3>
-        <p>{product.description}</p>
-        <footer>
-          <strong>{euro(product.price)}</strong>
-          {shopping && line
-            ? (
-              <div className="stepper">
-                <button type="button" aria-label="Намали" onClick={() => setQuantity(product.id, line.quantity - 1)}>−</button>
-                <span>{line.quantity}</span>
-                <button type="button" aria-label="Увеличи" onClick={() => setQuantity(product.id, line.quantity + 1)}>+</button>
-              </div>
-            )
-            : shopping && <button type="button" className="solid" onClick={() => add(product)}>Добави</button>}
-        </footer>
-      </div>
+      <Link className="card-open" to={`/products/${product.id}`}>
+        <img src={product.imageUrl} alt="" />
+        <div>
+          <p className="unit">{product.unitLabel}</p>
+          <h3>{product.name}</h3>
+          <p>{product.description}</p>
+        </div>
+      </Link>
+      <footer>
+        <strong>{euro(product.price)}</strong>
+        <ProductActions product={product} />
+      </footer>
     </article>
   )
 }

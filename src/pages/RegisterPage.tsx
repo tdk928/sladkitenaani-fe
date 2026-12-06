@@ -57,7 +57,7 @@ export function RegisterPage() {
         </label>
         <label>
           Телефон
-          <input name="phone" required autoComplete="tel" placeholder="Телефонът трябва да започва с 08 или с +359" />
+          <input name="phone" required autoComplete="tel" placeholder="087, 088 или 089, или +359" />
         </label>
         <label>
           Населено място

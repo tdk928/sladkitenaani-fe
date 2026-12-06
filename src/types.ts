@@ -12,6 +12,7 @@ export type Product = {
   imageUrl: string
   unitLabel: string
   occasion: Occasion
+  ingredients: string
 }
 
 export type Profile = {
@@ -60,9 +61,12 @@ export type History = {
 
 export const OCCASIONS: { id: Occasion; label: string }[] = [
   { id: 'CHRISTMAS', label: 'Коледа' },
-  { id: 'EASTER', label: 'Великден' },
   { id: 'OTHER', label: 'Други' },
 ]
+
+export function ingredientWords(ingredients: string) {
+  return ingredients.split(',').map((word) => word.trim()).filter((word) => word.length > 0)
+}
 
 export const STATUS_LABEL: Record<OrderStatus, string> = {
   PENDING: 'Очаква обаждане',

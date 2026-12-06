@@ -8,6 +8,7 @@ export function LoginPage() {
   const navigate = useNavigate()
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
+  const [locked, setLocked] = useState(true)
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -29,9 +30,9 @@ export function LoginPage() {
       <p className="eyebrow">Профил</p>
       <h1>Вход</h1>
       <p>С имейл и парола. Ако нямаш профил, можеш и да поръчаш като гост.</p>
-      <form className="stack" onSubmit={onSubmit}>
-        <label>Имейл<input name="email" type="text" required autoComplete="username" /></label>
-        <label>Парола<input name="password" type="password" required autoComplete="current-password" /></label>
+      <form className="stack" autoComplete="off" onSubmit={onSubmit}>
+        <label>Имейл<input name="email" type="text" required autoComplete="off" readOnly={locked} onFocus={() => setLocked(false)} /></label>
+        <label>Парола<input name="password" type="password" required autoComplete="off" readOnly={locked} onFocus={() => setLocked(false)} /></label>
         {error && <p className="alert">{error}</p>}
         <button className="solid" type="submit" disabled={pending}>{pending ? 'Влизане…' : 'Влез'}</button>
       </form>
