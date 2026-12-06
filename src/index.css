@@ -75,6 +75,14 @@ p { margin: 0 0 0.8rem; }
 .chips { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
 .top nav a, .top nav button.text { padding: 0.35rem 0.75rem; border-radius: 999px; }
 .top nav a.active { background: #f8e7ea; color: var(--berry); }
+.chip.back { margin-bottom: 1rem; }
+.product-sheet { display: grid; gap: 1.2rem; }
+.product-sheet img { width: 100%; height: 280px; object-fit: cover; border-radius: 1.2rem; background: #efe4d4; }
+.product-sheet h1 { font-size: clamp(2rem, 4vw, 2.8rem); }
+.product-sheet footer { display: flex; justify-content: space-between; align-items: center; gap: 0.8rem; margin: 0.4rem 0 1.2rem; }
+.product-sheet footer strong { background: #fff1d6; color: #8a5a12; border-radius: 999px; padding: 0.35rem 0.8rem; font-size: 1.35rem; }
+.ingredient-list { display: flex; flex-wrap: wrap; gap: 0.45rem; list-style: none; padding: 0; margin: 0; }
+.ingredient-list li { background: #fff4e2; color: #8a5a12; border-radius: 999px; padding: 0.35rem 0.75rem; }
 .chip, .solid, .choice-card {
   border-radius: 999px;
   border: 1px solid var(--line);
@@ -101,8 +109,10 @@ p { margin: 0 0 0.8rem; }
   display: grid;
 }
 .card img { height: 220px; width: 100%; object-fit: cover; background: #efe4d4; }
+a.card-open { display: block; color: inherit; text-decoration: none; }
+a.card-open div { padding-bottom: 0.35rem; }
 .card div, .orders article, .summary, .choice-card, form.stack { padding: 1rem 1.05rem 1.15rem; }
-.card footer { display: flex; justify-content: space-between; align-items: center; gap: 0.7rem; }
+.card footer { display: flex; justify-content: space-between; align-items: center; gap: 0.7rem; padding: 0 1.05rem 1.15rem; }
 .card footer strong { background: #fff1d6; color: #8a5a12; border-radius: 999px; padding: 0.28rem 0.7rem; }
 .unit { color: var(--gold); font-size: 0.9rem; letter-spacing: 0.06em; text-transform: uppercase; }
 .stepper { display: inline-flex; align-items: center; gap: 0.45rem; background: var(--paper); border-radius: 999px; padding: 0.2rem; }
@@ -309,6 +319,8 @@ fieldset { border: 1px solid var(--line); border-radius: 0.9rem; display: grid; 
   .split { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; }
   .split:has(label:nth-child(3)) { grid-template-columns: 1fr 1fr 1fr; }
   .section-head { grid-template-columns: 1fr auto; align-items: end; }
+  .product-sheet { grid-template-columns: 1.05fr 0.95fr; align-items: center; }
+  .product-sheet img { height: 100%; min-height: 24rem; }
   .ticket-body { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
   .ticket-body .facts { justify-self: end; }
 }

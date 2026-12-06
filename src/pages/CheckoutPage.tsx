@@ -118,7 +118,7 @@ export function CheckoutPage() {
         </div>
         <label>
           Телефон
-          <input name="phone" required defaultValue={profile?.phone ?? ''} autoComplete="tel" placeholder="Телефонът трябва да започва с 08 или с +359" />
+          <input name="phone" required defaultValue={profile?.phone ?? ''} autoComplete="tel" placeholder="087, 088 или 089, или +359" />
         </label>
         <label>
           Имейл

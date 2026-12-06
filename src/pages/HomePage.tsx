@@ -51,7 +51,6 @@ export function HomePage() {
       <section id="vitri" className="wrap">
         <div className="section-head">
           <div>
-            <p className="eyebrow">Витрина</p>
             <h2>Какво има тази седмица</h2>
           </div>
           <div className="chips" role="tablist">
@@ -72,7 +71,7 @@ export function HomePage() {
         {loaded && products.length === 0 && !error && (
           <div className="empty">
             <h3>Още няма сладки за този повод.</h3>
-            <p>Коледните са на витрината. Великденските идват, когато дойде сезонът им.</p>
+            <p>За този повод още няма сладки.</p>
             <Link to="/" onClick={() => setOccasion('CHRISTMAS')}>Към коледните</Link>
           </div>
         )}

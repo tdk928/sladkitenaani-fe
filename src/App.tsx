@@ -8,6 +8,7 @@ import { CheckoutPage } from './pages/CheckoutPage'
 import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
 import { OrdersPage } from './pages/OrdersPage'
+import { ProductPage } from './pages/ProductPage'
 import { RegisterPage } from './pages/RegisterPage'
 
 function ShopperOnly({ children }: { children: ReactNode }) {
@@ -47,6 +48,7 @@ export default function App() {
       <main>
         <Routes>
           <Route path="/" element={<HomePage />} />
+          <Route path="/products/:id" element={<ProductPage />} />
           <Route path="/cart" element={<ShopperOnly><CartPage /></ShopperOnly>} />
           <Route path="/checkout" element={<ShopperOnly><CheckoutPage /></ShopperOnly>} />
           <Route path="/login" element={<LoginPage />} />
