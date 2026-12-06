@@ -44,6 +44,7 @@ export function HomePage() {
           <p className="eyebrow">Домашна кухня</p>
           <h1>Сладки, които миришат на празник.</h1>
           <p>Ани ги меси вкъщи. Поръчваш от тук, тя се обажда да потвърди, после ги приготвя за деня, който избереш.</p>
+          <p className="minimum">Минимална поръчка 10 €</p>
           <a className="solid" href="#vitri">Виж сладките</a>
         </div>
       </section>
@@ -52,6 +53,7 @@ export function HomePage() {
         <div className="section-head">
           <div>
             <h2>Какво има тази седмица</h2>
+            <p className="minimum">Минимална поръчка 10 €</p>
           </div>
           <div className="chips" role="tablist">
             {OCCASIONS.map((item) => (

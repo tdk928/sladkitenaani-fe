@@ -1,6 +1,21 @@
 export type Occasion = 'CHRISTMAS' | 'EASTER' | 'OTHER'
 
-export type DeliveryMethod = 'ADDRESS' | 'ECONT_OFFICE' | 'SPEEDY_OFFICE'
+export type DeliveryMethod = 'ADDRESS' | 'ECONT_ADDRESS' | 'SPEEDY_ADDRESS' | 'ECONT_OFFICE' | 'SPEEDY_OFFICE'
+
+export type CourierOffice = {
+  name: string
+  city: string
+  address: string
+}
+
+export type DeliveryQuote = {
+  yambol: boolean
+  econtOffice: number
+  econtAddress: number
+  speedyOffice: number
+  speedyAddress: number
+  note: string
+}
 
 export type OrderStatus = 'PENDING' | 'CONFIRMED' | 'PREPARING' | 'SHIPPED' | 'COMPLETED' | 'CANCELLED'
 
@@ -27,6 +42,8 @@ export type Profile = {
 }
 
 export type OrderItem = {
+  id: string
+  productId: string | null
   productName: string
   unitPrice: number
   quantity: number
@@ -48,6 +65,7 @@ export type Order = {
   readyOn: string
   note: string | null
   total: number
+  deliveryFee: number
   itemCount: number
   customerCookieCount: number
   items: OrderItem[]
@@ -77,9 +95,21 @@ export const STATUS_LABEL: Record<OrderStatus, string> = {
   CANCELLED: 'Отказана',
 }
 
-export function byNewest(orders: Order[]) {
-  return [...orders].sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.orderNumber.localeCompare(a.orderNumber))
+function chronological(value: string) {
+  const match = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec(value)
+  return match ? `${match[3]}-${match[2]}-${match[1]}` : value
 }
+
+export function byNewest(orders: Order[]) {
+  return [...orders].sort((a, b) => chronological(b.createdAt).localeCompare(chronological(a.createdAt)) || b.orderNumber.localeCompare(a.orderNumber))
+}
+
+export function isYambol(city: string) {
+  const key = city.trim().toLowerCase().replace(/\s+/g, ' ').replace(/^(гр\.|град|с\.|село)\s+/, '')
+  return key === 'ямбол'
+}
+
+export const MINIMUM_ORDER = 10
 
 export function euro(value: number) {
   return new Intl.NumberFormat('bg-BG', { style: 'currency', currency: 'EUR' }).format(value)
