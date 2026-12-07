@@ -14,7 +14,6 @@ export type DeliveryQuote = {
   econtAddress: number
   speedyOffice: number
   speedyAddress: number
-  note: string
 }
 
 export type OrderStatus = 'PENDING' | 'CONFIRMED' | 'PREPARING' | 'SHIPPED' | 'COMPLETED' | 'CANCELLED'
@@ -25,6 +24,7 @@ export type Product = {
   description: string
   price: number
   imageUrl: string
+  images: string[]
   unitLabel: string
   occasion: Occasion
   ingredients: string
@@ -102,6 +102,14 @@ function chronological(value: string) {
 
 export function byNewest(orders: Order[]) {
   return [...orders].sort((a, b) => chronological(b.createdAt).localeCompare(chronological(a.createdAt)) || b.orderNumber.localeCompare(a.orderNumber))
+}
+
+export function cyrillicCity(value: string) {
+  return value.replace(/[^\p{Script=Cyrillic}\s]/gu, '').replace(/^\s+/, '').replace(/\s{2,}/g, ' ')
+}
+
+export function isCyrillicCity(value: string) {
+  return /^[\p{Script=Cyrillic}]+(?:\s+[\p{Script=Cyrillic}]+)*$/u.test(value.trim())
 }
 
 export function isYambol(city: string) {

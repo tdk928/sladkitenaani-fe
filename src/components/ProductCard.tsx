@@ -27,9 +27,9 @@ export function ProductCard({ product }: { product: Product }) {
   return (
     <article className="card">
       <Link className="card-open" to={`/products/${product.id}`}>
-        <img src={product.imageUrl} alt="" />
+        <img src={product.images?.[0] ?? product.imageUrl} alt="" />
         <div>
-          <p className="unit">{product.unitLabel}</p>
+          {product.unitLabel && <p className="unit">{product.unitLabel}</p>}
           <h3>{product.name}</h3>
           <p>{product.description}</p>
         </div>

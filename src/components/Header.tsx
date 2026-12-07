@@ -43,6 +43,7 @@ export function Header() {
       </button>
       <nav id="shop-menu" className={open ? 'open' : undefined}>
         <NavLink to="/" end>Начало</NavLink>
+        <NavLink to="/contacts">Контакти</NavLink>
         {shopper && (
           <NavLink to="/cart">
             Количка
@@ -50,7 +51,8 @@ export function Header() {
           </NavLink>
         )}
         {profile && shopper && <NavLink to="/orders">Поръчки</NavLink>}
-        {profile?.role === 'ADMIN' && <NavLink to="/admin">Админ</NavLink>}
+        {profile?.role === 'ADMIN' && <NavLink to="/admin" end>Админ</NavLink>}
+        {profile?.role === 'ADMIN' && <NavLink className="solid" to="/admin/products">Нов продукт</NavLink>}
         {profile
           ? <button type="button" className="text" onClick={() => { setOpen(false); void logout() }}>Изход</button>
           : <NavLink to="/login">Вход</NavLink>}

@@ -298,7 +298,6 @@ export function AdminPage() {
     <section className="wrap admin">
       <header className="admin-head">
         <div>
-          <p className="eyebrow">Кухнята</p>
           <h1>Поръчки</h1>
         </div>
         <p>{visible === null ? 'Зареждане…' : filterSummary(filter, visible.length)}</p>

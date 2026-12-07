@@ -5,7 +5,7 @@ import { api } from '../api'
 import { useAuth } from '../auth'
 import { useCart } from '../cart'
 import { SHOP_PHONE } from '../shop'
-import { euro, isYambol, MINIMUM_ORDER, tomorrow } from '../types'
+import { cyrillicCity, euro, isCyrillicCity, isYambol, MINIMUM_ORDER, tomorrow } from '../types'
 import type { CourierOffice, DeliveryMethod, DeliveryQuote, Order } from '../types'
 
 const FALLBACK_QUOTE: DeliveryQuote = {
@@ -14,7 +14,6 @@ const FALLBACK_QUOTE: DeliveryQuote = {
   econtAddress: 6.7,
   speedyOffice: 2.77,
   speedyAddress: 5.33,
-  note: 'За кутия до 2 кг. Ани я оставя в офис в Ямбол, цените са с ДДС.',
 }
 
 const FARE_NAME: Record<DeliveryMethod, string> = {
@@ -52,7 +51,8 @@ export function CheckoutPage() {
   const { lines, total, clear } = useCart()
   const [asGuest, setAsGuest] = useState(false)
   const [delivery, setDelivery] = useState<DeliveryMethod | null>(isYambol(profile?.city ?? '') ? 'ADDRESS' : null)
-  const [city, setCity] = useState(profile?.city ?? '')
+  const [city, setCity] = useState(() => cyrillicCity(profile?.city ?? ''))
+  const [address, setAddress] = useState(profile?.address ?? '')
   const [quote, setQuote] = useState<DeliveryQuote>(FALLBACK_QUOTE)
   const [offices, setOffices] = useState<CourierOffice[]>([])
   const [officesNote, setOfficesNote] = useState('')
@@ -62,10 +62,15 @@ export function CheckoutPage() {
   const [done, setDone] = useState<Order | null>(null)
   const yambol = isYambol(city)
   const fee = chosenFee(delivery, yambol, quote)
-  const addressRequired = delivery === 'ECONT_ADDRESS' || delivery === 'SPEEDY_ADDRESS'
+  const toAddress = delivery === 'ADDRESS' || delivery === 'ECONT_ADDRESS' || delivery === 'SPEEDY_ADDRESS'
+  const addressMissing = toAddress && address.trim() === ''
 
   useEffect(() => {
-    setDelivery((current) => (isYambol(city) || current !== 'ADDRESS' ? current : null))
+    if (isYambol(city)) {
+      setDelivery('ADDRESS')
+      return
+    }
+    setDelivery((current) => (current === 'ADDRESS' ? null : current))
   }, [city])
 
   useEffect(() => {
@@ -190,8 +195,20 @@ export function CheckoutPage() {
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (!isCyrillicCity(city)) {
+      setError('Напишете населеното място на кирилица.')
+      return
+    }
+    if (yambol && delivery !== 'ADDRESS') {
+      setError('За Ямбол доставката е безплатна до адрес.')
+      return
+    }
     if (delivery === null || fee === null) {
       setError('Избери как да пътуват сладките.')
+      return
+    }
+    if (toAddress && address.trim() === '') {
+      setError('Напишете адрес за доставка.')
       return
     }
     const data = new FormData(event.currentTarget)
@@ -205,8 +222,8 @@ export function CheckoutPage() {
           lastName: data.get('lastName'),
           phone: data.get('phone'),
           email: data.get('email'),
-          city: data.get('city'),
-          address: data.get('address'),
+          city: city.trim(),
+          address: address.trim(),
           deliveryMethod: delivery,
           officeName,
           readyOn: data.get('readyOn'),
@@ -221,8 +238,8 @@ export function CheckoutPage() {
           firstName: String(data.get('firstName')),
           lastName: String(data.get('lastName')),
           phone: order.phone,
-          city: String(data.get('city')),
-          address: String(data.get('address')),
+          city: city.trim(),
+          address: address.trim(),
         })
       }
       clear()
@@ -260,43 +277,40 @@ export function CheckoutPage() {
         </label>
         <label>
           Населено място
-          <input name="city" required value={city} onChange={(event) => setCity(event.target.value)} autoComplete="address-level2" placeholder="Населено място" />
+          <input name="city" required value={city} onChange={(event) => setCity(cyrillicCity(event.target.value))} autoComplete="address-level2" placeholder="Населено място" lang="bg" />
         </label>
         <label>
           Адрес
-          <textarea name="address" rows={4} required={addressRequired} maxLength={1000} defaultValue={profile?.address ?? ''} autoComplete="street-address" placeholder="Адрес за доставка" />
+          <textarea name="address" rows={4} required={toAddress} maxLength={1000} value={address} onChange={(event) => setAddress(event.target.value)} autoComplete="street-address" placeholder="Адрес за доставка" />
         </label>
         <fieldset className="fares">
           <legend>Къде да пътуват</legend>
-          {yambol && (
-            <label className="radio fare fare-free">
-              <input type="radio" name="delivery" checked={delivery === 'ADDRESS'} onChange={() => setDelivery('ADDRESS')} />
-              <span>До адрес в Ямбол</span>
-              <em>безплатно</em>
-            </label>
-          )}
+          <label className="radio fare fare-free">
+            <input type="radio" name="delivery" checked={delivery === 'ADDRESS'} onChange={() => setDelivery('ADDRESS')} />
+            <span>До адрес в Ямбол</span>
+            <em>безплатно</em>
+          </label>
           <label className="radio fare">
-            <input type="radio" name="delivery" checked={delivery === 'ECONT_ADDRESS'} onChange={() => setDelivery('ECONT_ADDRESS')} />
+            <input type="radio" name="delivery" checked={delivery === 'ECONT_ADDRESS'} disabled={yambol} onChange={() => setDelivery('ECONT_ADDRESS')} />
             <span>До адрес с Еконт</span>
             <em>{euro(quote.econtAddress)}</em>
           </label>
           <label className="radio fare">
-            <input type="radio" name="delivery" checked={delivery === 'SPEEDY_ADDRESS'} onChange={() => setDelivery('SPEEDY_ADDRESS')} />
+            <input type="radio" name="delivery" checked={delivery === 'SPEEDY_ADDRESS'} disabled={yambol} onChange={() => setDelivery('SPEEDY_ADDRESS')} />
             <span>До адрес със Спиди</span>
             <em>{euro(quote.speedyAddress)}</em>
           </label>
           <label className="radio fare">
-            <input type="radio" name="delivery" checked={delivery === 'ECONT_OFFICE'} onChange={() => setDelivery('ECONT_OFFICE')} />
+            <input type="radio" name="delivery" checked={delivery === 'ECONT_OFFICE'} disabled={yambol} onChange={() => setDelivery('ECONT_OFFICE')} />
             <span>Офис на Еконт</span>
             <em>{euro(quote.econtOffice)}</em>
           </label>
           <label className="radio fare">
-            <input type="radio" name="delivery" checked={delivery === 'SPEEDY_OFFICE'} onChange={() => setDelivery('SPEEDY_OFFICE')} />
+            <input type="radio" name="delivery" checked={delivery === 'SPEEDY_OFFICE'} disabled={yambol} onChange={() => setDelivery('SPEEDY_OFFICE')} />
             <span>Офис на Спиди</span>
             <em>{euro(quote.speedyOffice)}</em>
           </label>
         </fieldset>
-        <p className="hint">{quote.note}</p>
         {(delivery === 'ECONT_OFFICE' || delivery === 'SPEEDY_OFFICE') && (
           <label>
             Офис
@@ -321,7 +335,7 @@ export function CheckoutPage() {
         </label>
         {profile && <label className="radio"><input name="saveToProfile" type="checkbox" defaultChecked /> Запази поправените данни в профила</label>}
         {error && <p className="alert">{error}</p>}
-        <button className="solid" type="submit" disabled={pending || fee === null}>{pending ? 'Изпращане…' : 'Изпрати поръчката'}</button>
+        <button className="solid" type="submit" disabled={pending || fee === null || addressMissing}>{pending ? 'Изпращане…' : 'Изпрати поръчката'}</button>
       </form>
       <aside className="summary">
         <p>{pieces === 1 ? '1 брой' : `${pieces} броя`}</p>
