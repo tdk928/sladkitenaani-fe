@@ -20,11 +20,12 @@ export class ApiError extends Error {
 
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers)
-  if (init.body && !headers.has('Content-Type')) {
+  if (typeof init.body === 'string' && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json')
   }
   const token = readToken()
-  if (token) {
+  const freshLogin = path === '/api/auth/login' || path === '/api/auth/register'
+  if (token && !freshLogin) {
     headers.set('Authorization', `Bearer ${token}`)
   }
   const response = await fetch(path, { ...init, headers })

@@ -3,6 +3,12 @@ import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useAuth } from '../auth'
 
+function acceptableEmail(value: string) {
+  const at = value.indexOf('@')
+  const dot = value.lastIndexOf('.')
+  return at > 0 && dot > at + 1 && dot < value.length - 1 && !value.includes(' ')
+}
+
 export function RegisterPage() {
   const { register } = useAuth()
   const navigate = useNavigate()
@@ -12,13 +18,31 @@ export function RegisterPage() {
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const data = new FormData(event.currentTarget)
+    const email = String(data.get('email') ?? '').trim()
+    const password = String(data.get('password') ?? '')
+    if (!String(data.get('firstName') ?? '').trim() || !String(data.get('lastName') ?? '').trim()) {
+      setError('Напиши име и фамилия.')
+      return
+    }
+    if (!acceptableEmail(email)) {
+      setError('Напиши валиден имейл.')
+      return
+    }
+    if (password.length < 6) {
+      setError('Паролата трябва да е поне 6 символа.')
+      return
+    }
+    if (!String(data.get('phone') ?? '').trim()) {
+      setError('Напиши телефон.')
+      return
+    }
     setPending(true)
     setError('')
     try {
       await register({
         firstName: String(data.get('firstName')),
         lastName: String(data.get('lastName')),
-        email: String(data.get('email')),
+        email,
         password: String(data.get('password')),
         phone: String(data.get('phone')),
         city: String(data.get('city')),
@@ -36,7 +60,7 @@ export function RegisterPage() {
     <section className="wrap narrow shop">
       <p className="eyebrow">Профил</p>
       <h1>Регистрация</h1>
-      <form className="stack" onSubmit={onSubmit}>
+      <form className="stack" noValidate onSubmit={onSubmit}>
         <div className="split">
           <label>
             Име
@@ -53,7 +77,7 @@ export function RegisterPage() {
         </label>
         <label>
           Парола
-          <input name="password" type="password" required autoComplete="new-password" />
+          <input name="password" type="password" required minLength={6} autoComplete="new-password" />
         </label>
         <label>
           Телефон
