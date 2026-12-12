@@ -1,0 +1,39 @@
+name: Deploy
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Build the site
+        run: |
+          npm ci
+          npm run build
+
+      - name: Copy the site and reload nginx
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H "$SSH_HOST" >> ~/.ssh/known_hosts
+          dest="$SSH_USER@$SSH_HOST"
+          ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes "$dest" "mkdir -p ~/sladkitenaani/html && rm -rf ~/sladkitenaani/html/*"
+          scp -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -r dist/. "$dest:~/sladkitenaani/html/"
+          ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes "$dest" "if [ -f ~/sladkitenaani/docker-compose.yml ]; then cd ~/sladkitenaani && sudo docker compose exec -T nginx nginx -s reload; fi"
