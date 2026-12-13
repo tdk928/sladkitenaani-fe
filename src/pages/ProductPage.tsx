@@ -16,10 +16,6 @@ function photosOf(product: Product) {
   return shopImages(product).map((image) => image.url)
 }
 
-function realPhotos(urls: string[]) {
-  return urls.filter((url) => url !== PLACEHOLDER)
-}
-
 type DraftPhoto = {
   key: string
   file: File
