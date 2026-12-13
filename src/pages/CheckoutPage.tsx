@@ -4,7 +4,6 @@ import { Link } from 'react-router'
 import { api } from '../api'
 import { useAuth } from '../auth'
 import { useCart } from '../cart'
-import { SHOP_PHONE } from '../shop'
 import { cyrillicCity, euro, isCyrillicCity, isYambol, MINIMUM_ORDER, tomorrow } from '../types'
 import type { CourierOffice, DeliveryMethod, DeliveryQuote, Order } from '../types'
 
@@ -60,10 +59,17 @@ export function CheckoutPage() {
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
   const [done, setDone] = useState<Order | null>(null)
+  const [shopPhone, setShopPhone] = useState('')
   const yambol = isYambol(city)
   const fee = chosenFee(delivery, yambol, quote)
   const toAddress = delivery === 'ADDRESS' || delivery === 'ECONT_ADDRESS' || delivery === 'SPEEDY_ADDRESS'
   const addressMissing = toAddress && address.trim() === ''
+
+  useEffect(() => {
+    api<{ phone: string }>('/api/shop')
+      .then((shop) => setShopPhone(shop.phone))
+      .catch(() => setShopPhone(''))
+  }, [])
 
   useEffect(() => {
     if (isYambol(city)) {
@@ -153,7 +159,7 @@ export function CheckoutPage() {
           <h1 className="accepted">Поръчката Ви е приета успешно. Очаквайте обаждане от нашия екип за потвърждение.</h1>
           <p>
             Ние ще се свържем с Вас за потвърждение на поръчката Ви. Плащането се извършва при получаване на продуктите. За контакт и други въпроси:{' '}
-            <a className="shop-phone" href={`tel:${SHOP_PHONE}`}>{SHOP_PHONE}</a>
+            {shopPhone ? <a className="shop-phone" href={`tel:${shopPhone}`}>{shopPhone}</a> : '…'}
           </p>
           <Link className="solid" to="/">Обратно към сладките</Link>
         </div>
@@ -182,7 +188,7 @@ export function CheckoutPage() {
         <div className="choice">
           <Link className="choice-card" to="/login">
             <strong>Влез</strong>
-            <span>Имената, телефонът и адресът се попълват сами. Можеш да ги поправиш.</span>
+            <span>Имената и телефонът се попълват сами. Можеш да ги поправиш.</span>
           </Link>
           <button type="button" className="choice-card" onClick={() => setAsGuest(true)}>
             <strong>Поръчай като гост</strong>
