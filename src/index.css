@@ -183,11 +183,13 @@ html:has(.product-wrap) main,
 .photo-desk-actions { display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center; }
 .photo-desk .chip, .photo-desk .solid { padding: 0.4rem 0.8rem; }
 .sheet-heading { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.8rem; margin-bottom: 0.45rem; }
-.sheet-heading-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 0.45rem; }
+.sheet-heading-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 0.45rem; margin-left: auto; }
+.sheet-lower { margin-top: auto; padding-top: 1.15rem; display: flex; flex-direction: column; gap: 0.7rem; }
 .product-editor { display: grid; gap: 0.7rem; min-width: 0; }
 .product-editor textarea { min-height: 5.5rem; }
 .editor-actions { display: flex; flex-wrap: wrap; gap: 0.45rem; }
-.sheet-heading h2 { margin: 0; }
+.sheet-heading h1,
+.sheet-heading h2 { margin: 0; min-width: 0; flex: 1 1 12rem; }
 .sheet-back {
   display: inline-flex;
   align-items: center;
@@ -270,8 +272,9 @@ html:has(.product-wrap) main,
   background: #efe6d8;
 }
 .product-sheet h1 { font-size: clamp(1.7rem, 3vw, 2.45rem); }
-.product-sheet h2 { margin-bottom: 0; }
-.product-sheet .sheet-copy p { margin-bottom: 0.35rem; }
+.product-sheet h2 { margin: 0 0 0.35rem; }
+.product-sheet .sheet-copy p { margin: 0; }
+.product-sheet .sheet-heading .unit { margin: 0; }
 .product-sheet footer { display: flex; justify-content: space-between; align-items: center; gap: 0.8rem; margin: 0.35rem 0 0; }
 .product-sheet footer strong { background: #fff1d6; color: #8a5a12; border-radius: 999px; padding: 0.35rem 0.8rem; font-size: 1.35rem; }
 .ingredient-list { display: flex; flex-wrap: wrap; gap: 0.45rem; list-style: none; padding: 0; margin: 0; }
@@ -750,7 +753,6 @@ fieldset.fares { padding: 0.75rem 0.85rem 0.9rem; gap: 0.55rem; }
     flex: 1 1 auto;
     justify-content: flex-start;
   }
-  .product-sheet .sheet-copy { margin-top: auto; }
   .ticket-body { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
   .ticket-body .facts {
     grid-template-columns: repeat(4, max-content);

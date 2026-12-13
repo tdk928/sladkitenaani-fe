@@ -456,6 +456,10 @@ function ProductEditor({
         Описание
         <textarea value={description} required maxLength={500} rows={4} onChange={(event) => setDescription(event.target.value)} />
       </label>
+      <label>
+        Второ описание
+        <input value={unitLabel} maxLength={80} placeholder="6 бр. или Кутия 300 г" onChange={(event) => setUnitLabel(event.target.value)} />
+      </label>
       <div className="ingredient-editor">
         <label>
           Състав
@@ -487,10 +491,6 @@ function ProductEditor({
       <label>
         Цена в евро
         <input value={price} type="number" required min="0.01" step="0.01" inputMode="decimal" onChange={(event) => setPrice(event.target.value)} />
-      </label>
-      <label>
-        Второ описание
-        <input value={unitLabel} maxLength={80} placeholder="6 бр. или Кутия 300 г" onChange={(event) => setUnitLabel(event.target.value)} />
       </label>
       <fieldset className="fares">
         <legend>Повод</legend>
@@ -584,23 +584,25 @@ export function ProductPage() {
               />
             ) : (
               <>
-                <div className="sheet-ingredients">
+                <div className="sheet-copy">
                   <div className="sheet-heading">
-                    <h2>Състав</h2>
+                    {product.unitLabel && <p className="unit">{product.unitLabel}</p>}
                     <div className="sheet-heading-actions">
                       {admin && <button type="button" className="chip" onClick={() => setEditing(true)}>Редактирай</button>}
                       <BackLink />
                     </div>
                   </div>
-                  <ul className="ingredient-list">
-                    {ingredientWords(product.ingredients).map((word, index) => <li key={`${word}-${index}`}>{word}</li>)}
-                  </ul>
-                  {admin && <PhotoDesk product={product} onSaved={setProduct} onDraft={setGallery} />}
-                </div>
-                <div className="sheet-copy">
-                  {product.unitLabel && <p className="unit">{product.unitLabel}</p>}
                   <h1>{product.name}</h1>
                   <p>{product.description}</p>
+                </div>
+                <div className="sheet-lower">
+                  <div className="sheet-ingredients">
+                    <h2>Състав</h2>
+                    <ul className="ingredient-list">
+                      {ingredientWords(product.ingredients).map((word, index) => <li key={`${word}-${index}`}>{word}</li>)}
+                    </ul>
+                    {admin && <PhotoDesk product={product} onSaved={setProduct} onDraft={setGallery} />}
+                  </div>
                   <footer>
                     <strong>{euro(product.price)}</strong>
                     <ProductActions product={product} />
