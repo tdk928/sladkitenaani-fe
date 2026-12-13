@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import type { FormEvent } from 'react'
+import type { FormEvent, ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
 import { api } from '../api'
 import { useAuth } from '../auth'
 import { ProductActions } from '../components/ProductCard'
-import { euro, ingredientWords } from '../types'
+import { OCCASIONS, euro, ingredientWords } from '../types'
 import type { Product } from '../types'
 
 const MAX_PHOTOS = 8
@@ -195,6 +195,138 @@ function PhotoDesk({ product, onSaved, onDraft }: { product: Product; onSaved: (
   )
 }
 
+function ProductEditor({
+  product,
+  onSaved,
+  onCancel,
+  photos,
+}: {
+  product: Product
+  onSaved: (next: Product) => void
+  onCancel: () => void
+  photos: ReactNode
+}) {
+  const [name, setName] = useState(product.name)
+  const [description, setDescription] = useState(product.description)
+  const [draft, setDraft] = useState('')
+  const [ingredients, setIngredients] = useState(() => ingredientWords(product.ingredients))
+  const [price, setPrice] = useState(String(product.price))
+  const [unitLabel, setUnitLabel] = useState(product.unitLabel)
+  const [occasion, setOccasion] = useState<Product['occasion']>(product.occasion)
+  const [error, setError] = useState('')
+  const [pending, setPending] = useState(false)
+
+  function addIngredient() {
+    const word = draft.trim()
+    if (!word) {
+      return
+    }
+    setIngredients((current) => [...current, word])
+    setDraft('')
+  }
+
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (ingredients.length === 0) {
+      setError('Добави поне едно нещо в състава.')
+      return
+    }
+    const amount = Number(price)
+    if (!Number.isFinite(amount) || amount < 0.01) {
+      setError('Напишете цена.')
+      return
+    }
+    setPending(true)
+    setError('')
+    try {
+      const next = await api<Product>(`/api/admin/products/${product.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          name: name.trim(),
+          description: description.trim(),
+          price: amount,
+          unitLabel: unitLabel.trim(),
+          occasion,
+          ingredients,
+        }),
+      })
+      onSaved(next)
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Продуктът не се записа.')
+    } finally {
+      setPending(false)
+    }
+  }
+
+  return (
+    <form className="product-editor" onSubmit={onSubmit}>
+      <div className="sheet-heading">
+        <h2>Редакция</h2>
+        <BackLink />
+      </div>
+      <label>
+        Име
+        <input value={name} required maxLength={120} onChange={(event) => setName(event.target.value)} />
+      </label>
+      <label>
+        Описание
+        <textarea value={description} required maxLength={500} rows={4} onChange={(event) => setDescription(event.target.value)} />
+      </label>
+      <div className="ingredient-editor">
+        <label>
+          Състав
+          <input
+            value={draft}
+            maxLength={80}
+            placeholder="брашно"
+            onChange={(event) => setDraft(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') {
+                event.preventDefault()
+                addIngredient()
+              }
+            }}
+          />
+        </label>
+        <button type="button" className="solid" onClick={addIngredient}>Добави</button>
+        {ingredients.length > 0 && (
+          <ul className="ingredient-list">
+            {ingredients.map((word, index) => (
+              <li key={`${word}-${index}`}>
+                {word}
+                <button type="button" aria-label={`Махни ${word}`} onClick={() => setIngredients((current) => current.filter((_, item) => item !== index))}>×</button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      <label>
+        Цена в евро
+        <input value={price} type="number" required min="0.01" step="0.01" inputMode="decimal" onChange={(event) => setPrice(event.target.value)} />
+      </label>
+      <label>
+        Второ описание
+        <input value={unitLabel} maxLength={80} placeholder="6 бр. или Кутия 300 г" onChange={(event) => setUnitLabel(event.target.value)} />
+      </label>
+      <fieldset className="fares">
+        <legend>Повод</legend>
+        {OCCASIONS.map((item) => (
+          <label key={item.id} className="radio fare">
+            <input type="radio" name="occasion" checked={occasion === item.id} onChange={() => setOccasion(item.id)} />
+            <span>{item.label}</span>
+          </label>
+        ))}
+      </fieldset>
+      {photos}
+      {error && <p className="alert">{error}</p>}
+      <div className="editor-actions">
+        <button className="solid" type="submit" disabled={pending}>{pending ? 'Записвам…' : 'Запази'}</button>
+        <button className="chip" type="button" onClick={onCancel} disabled={pending}>Отказ</button>
+      </div>
+    </form>
+  )
+}
+
 function BackLink() {
   return (
     <Link className="sheet-back" to="/#vitri">
@@ -214,6 +346,7 @@ export function ProductPage() {
   const [error, setError] = useState('')
   const [shape, setShape] = useState<PhotoShape | null>(null)
   const [gallery, setGallery] = useState<string[] | null>(null)
+  const [editing, setEditing] = useState(false)
 
   useEffect(() => {
     if (!id) {
@@ -224,6 +357,7 @@ export function ProductPage() {
     setError('')
     setShape(null)
     setGallery(null)
+    setEditing(false)
     api<Product>(`/api/products/${id}`)
       .then((next) => {
         if (active) {
@@ -241,7 +375,7 @@ export function ProductPage() {
   }, [id])
 
   return (
-    <section className="wrap product-wrap">
+    <section className={`wrap product-wrap${editing ? ' editing' : ''}`}>
       {error && (
         <>
           <BackLink />
@@ -253,25 +387,43 @@ export function ProductPage() {
         <article className={`glass-panel product-sheet${shape ? ` ${shape}` : ''}`}>
           <PhotoReel images={admin && gallery ? gallery : photosOf(product)} onShape={setShape} />
           <div className="sheet-side">
-            <div className="sheet-ingredients">
-              <div className="sheet-heading">
-                <h2>Състав</h2>
-                <BackLink />
-              </div>
-              <ul className="ingredient-list">
-                {ingredientWords(product.ingredients).map((word, index) => <li key={`${word}-${index}`}>{word}</li>)}
-              </ul>
-              {admin && <PhotoDesk product={product} onSaved={setProduct} onDraft={setGallery} />}
-            </div>
-            <div className="sheet-copy">
-              {product.unitLabel && <p className="unit">{product.unitLabel}</p>}
-              <h1>{product.name}</h1>
-              <p>{product.description}</p>
-              <footer>
-                <strong>{euro(product.price)}</strong>
-                <ProductActions product={product} />
-              </footer>
-            </div>
+            {admin && editing ? (
+              <ProductEditor
+                key={product.id}
+                product={product}
+                onSaved={(next) => {
+                  setProduct(next)
+                  setEditing(false)
+                }}
+                onCancel={() => setEditing(false)}
+                photos={<PhotoDesk product={product} onSaved={setProduct} onDraft={setGallery} />}
+              />
+            ) : (
+              <>
+                <div className="sheet-ingredients">
+                  <div className="sheet-heading">
+                    <h2>Състав</h2>
+                    <div className="sheet-heading-actions">
+                      {admin && <button type="button" className="chip" onClick={() => setEditing(true)}>Редактирай</button>}
+                      <BackLink />
+                    </div>
+                  </div>
+                  <ul className="ingredient-list">
+                    {ingredientWords(product.ingredients).map((word, index) => <li key={`${word}-${index}`}>{word}</li>)}
+                  </ul>
+                  {admin && <PhotoDesk product={product} onSaved={setProduct} onDraft={setGallery} />}
+                </div>
+                <div className="sheet-copy">
+                  {product.unitLabel && <p className="unit">{product.unitLabel}</p>}
+                  <h1>{product.name}</h1>
+                  <p>{product.description}</p>
+                  <footer>
+                    <strong>{euro(product.price)}</strong>
+                    <ProductActions product={product} />
+                  </footer>
+                </div>
+              </>
+            )}
           </div>
         </article>
       )}
