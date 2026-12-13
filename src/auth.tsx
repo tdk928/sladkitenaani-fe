@@ -9,8 +9,6 @@ type RegisterInput = {
   email: string
   password: string
   phone: string
-  city: string
-  address?: string
 }
 
 type AuthValue = {

@@ -4,7 +4,7 @@ import { Link, useParams } from 'react-router'
 import { api } from '../api'
 import { useAuth } from '../auth'
 import { ProductActions } from '../components/ProductCard'
-import { OCCASIONS, euro, ingredientWords } from '../types'
+import { OCCASIONS, cardFit, euro, ingredientWords, shopImages } from '../types'
 import type { Product } from '../types'
 
 const MAX_PHOTOS = 8
@@ -13,7 +13,7 @@ const PLACEHOLDER = '/api/media/default.svg'
 type PhotoShape = 'wide' | 'tall'
 
 function photosOf(product: Product) {
-  return product.images?.length ? product.images : [product.imageUrl]
+  return shopImages(product).map((image) => image.url)
 }
 
 function realPhotos(urls: string[]) {
@@ -77,15 +77,31 @@ function draftImages(keep: string[], added: DraftPhoto[]) {
 }
 
 function PhotoDesk({ product, onSaved, onDraft }: { product: Product; onSaved: (next: Product) => void; onDraft: (images: string[]) => void }) {
-  const saved = realPhotos(photosOf(product))
+  const savedImages = shopImages(product).filter((image) => image.url !== PLACEHOLDER)
+  const saved = savedImages.map((image) => image.url)
   const [keep, setKeep] = useState(saved)
   const [added, setAdded] = useState<DraftPhoto[]>([])
+  const [focus, setFocus] = useState(savedImages[0]?.focusY ?? 50)
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
-  const savedKey = saved.join('|')
+  const focusByUrl = useRef(new Map<string, number>())
+  const drag = useRef<{ y: number; focus: number } | null>(null)
+  const fit = useRef<'contain' | 'cover'>('contain')
+  const orderDrag = useRef<{ url: string; from: number; x: number; y: number; moved: boolean } | null>(null)
+  const focusRef = useRef(focus)
+  const keepRef = useRef(keep)
+  const gapRef = useRef<number | null>(null)
+  const [lift, setLift] = useState<{ url: string; x: number; y: number } | null>(null)
+  const [gap, setGap] = useState<number | null>(null)
+  focusRef.current = focus
+  keepRef.current = keep
+  const savedKey = savedImages.map((image) => `${image.url}:${image.focusY}`).join('|')
 
   useEffect(() => {
-    setKeep(saved)
+    const images = shopImages(product).filter((image) => image.url !== PLACEHOLDER)
+    focusByUrl.current = new Map(images.map((image) => [image.url, image.focusY]))
+    setKeep(images.map((image) => image.url))
+    setFocus(images[0]?.focusY ?? 50)
     setAdded((current) => {
       for (const photo of current) {
         URL.revokeObjectURL(photo.preview)
@@ -128,17 +144,147 @@ function PhotoDesk({ product, onSaved, onDraft }: { product: Product; onSaved: (
     addPhotos(picked)
   }
 
+  function removeKept(url: string) {
+    setKeep((current) => {
+      const next = current.filter((item) => item !== url)
+      if (current[0] === url) {
+        setFocus(next[0] ? (focusByUrl.current.get(next[0]) ?? 50) : 50)
+      }
+      return next
+    })
+  }
+
+  function placeGap(x: number, y: number) {
+    const items = [...document.querySelectorAll<HTMLElement>('.photo-desk li[data-url]:not(.photo-floating)')]
+    let index = 0
+    for (const item of items) {
+      const box = item.getBoundingClientRect()
+      const midX = box.left + box.width / 2
+      const midY = box.top + box.height / 2
+      const row = box.height * 0.45
+      if (midY < y - row || (Math.abs(midY - y) <= row && midX < x)) {
+        index += 1
+      }
+    }
+    return index
+  }
+
+  function finishOrder() {
+    const gesture = orderDrag.current
+    const place = gapRef.current
+    orderDrag.current = null
+    gapRef.current = null
+    setLift(null)
+    setGap(null)
+    if (!gesture?.moved || place === null) {
+      return
+    }
+    const current = keepRef.current
+    const rest = current.filter((url) => url !== gesture.url)
+    const at = Math.max(0, Math.min(place, rest.length))
+    const next = [...rest.slice(0, at), gesture.url, ...rest.slice(at)]
+    if (next.join('|') === current.join('|')) {
+      return
+    }
+    if (current[0] !== next[0]) {
+      if (current[0]) {
+        focusByUrl.current.set(current[0], focusRef.current)
+      }
+      setFocus(focusByUrl.current.get(next[0]) ?? 50)
+    }
+    keepRef.current = next
+    setKeep(next)
+  }
+
   function removeAdded(key: string) {
     setAdded((current) => {
       const photo = current.find((item) => item.key === key)
       if (photo) {
         URL.revokeObjectURL(photo.preview)
       }
-      return current.filter((item) => item.key !== key)
+      const next = current.filter((item) => item.key !== key)
+      if (keep.length === 0 && current[0]?.key === key) {
+        setFocus(50)
+      }
+      return next
     })
   }
 
-  const dirty = added.length > 0 || keep.join('|') !== savedKey
+  function photoTile(url: string, floating: boolean) {
+    const index = ordered.indexOf(url)
+    return (
+      <li
+        key={url}
+        data-url={url}
+        className={floating ? 'photo-floating' : ordered[0] === url ? 'is-cover' : undefined}
+        style={floating && lift ? { left: lift.x, top: lift.y } : undefined}
+        onPointerDown={(event) => {
+          if (floating || orderDrag.current || (event.target as HTMLElement).closest('button')) {
+            return
+          }
+          orderDrag.current = { url, from: index, x: event.clientX, y: event.clientY, moved: false }
+          const move = (ev: PointerEvent) => {
+            const gesture = orderDrag.current
+            if (!gesture) {
+              return
+            }
+            const distance = (ev.clientX - gesture.x) ** 2 + (ev.clientY - gesture.y) ** 2
+            if (!gesture.moved) {
+              if (distance < 36) {
+                return
+              }
+              gesture.moved = true
+              gapRef.current = gesture.from
+              setGap(gesture.from)
+              setLift({ url, x: ev.clientX, y: ev.clientY })
+              return
+            }
+            setLift({ url, x: ev.clientX, y: ev.clientY })
+            const next = placeGap(ev.clientX, ev.clientY)
+            if (next !== gapRef.current) {
+              gapRef.current = next
+              setGap(next)
+            }
+          }
+          const end = () => {
+            window.removeEventListener('pointermove', move)
+            window.removeEventListener('pointerup', end)
+            window.removeEventListener('pointercancel', end)
+            finishOrder()
+          }
+          window.addEventListener('pointermove', move)
+          window.addEventListener('pointerup', end)
+          window.addEventListener('pointercancel', end)
+        }}
+      >
+        <img src={url} alt="" style={{ objectPosition: `center ${index === 0 ? coverFocus : (focusByUrl.current.get(url) ?? 50)}%` }} />
+        {!floating && <button type="button" aria-label={`Махни снимка ${index + 1}`} onClick={() => removeKept(url)}>×</button>}
+      </li>
+    )
+  }
+
+  const resting = lift ? keep.filter((url) => url !== lift.url) : keep
+  const ordered = lift && gap !== null
+    ? [...resting.slice(0, gap), lift.url, ...resting.slice(gap)]
+    : keep
+  const slots: Array<{ kind: 'gap' } | { kind: 'photo'; url: string }> = []
+  if (lift && gap !== null) {
+    resting.forEach((url, index) => {
+      if (index === gap) {
+        slots.push({ kind: 'gap' })
+      }
+      slots.push({ kind: 'photo', url })
+    })
+    if (gap >= resting.length) {
+      slots.push({ kind: 'gap' })
+    }
+  } else {
+    keep.forEach((url) => slots.push({ kind: 'photo', url }))
+  }
+  const cover = ordered[0] ?? added[0]?.preview
+  const coverFocus = ordered[0] && ordered[0] !== keep[0] ? (focusByUrl.current.get(ordered[0]) ?? 50) : focus
+  const savedCover = keep[0] ? (focusByUrl.current.get(keep[0]) ?? 50) : 50
+  const dirty = added.length > 0 || keep.join('|') !== saved.join('|') || focus !== savedCover
 
   async function save() {
     const body = new FormData()
@@ -148,6 +294,7 @@ function PhotoDesk({ product, onSaved, onDraft }: { product: Product; onSaved: (
     for (const photo of added) {
       body.append('photos', photo.file)
     }
+    body.set('focus', String(focus))
     setPending(true)
     setError('')
     try {
@@ -162,15 +309,56 @@ function PhotoDesk({ product, onSaved, onDraft }: { product: Product; onSaved: (
 
   return (
     <div className="photo-desk">
-      <p className="hint">Махни снимка с ×. Ако не остане нито една, стои въпросителната.</p>
+      {cover && (
+        <div
+          className="cover-frame"
+          role="slider"
+          aria-label="Центрирай снимката в списъка"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={focus}
+          aria-orientation="vertical"
+          tabIndex={0}
+          onPointerDown={(event) => {
+            drag.current = { y: event.clientY, focus }
+            try {
+              event.currentTarget.setPointerCapture(event.pointerId)
+            } catch {
+              drag.current = { y: event.clientY, focus }
+            }
+          }}
+          onPointerMove={(event) => {
+            if (!drag.current) {
+              return
+            }
+            const delta = (drag.current.y - event.clientY) / 1.8
+            const next = fit.current === 'contain' ? drag.current.focus - delta : drag.current.focus + delta
+            setFocus(Math.round(Math.min(100, Math.max(0, next))))
+          }}
+          onPointerUp={() => {
+            drag.current = null
+          }}
+          onPointerCancel={() => {
+            drag.current = null
+          }}
+        >
+          <img
+            src={cover}
+            alt=""
+            style={{ objectPosition: `center ${coverFocus}%` }}
+            onLoad={(event) => {
+              const next = cardFit(event.currentTarget.naturalWidth, event.currentTarget.naturalHeight)
+              fit.current = next
+              event.currentTarget.style.objectFit = next
+            }}
+          />
+        </div>
+      )}
+      <p className="hint">Хвани снимка и я плъзни до мястото ѝ. Другите се отдръпват. Първата се вижда в списъка. В голямата рамка само я центрираш. Махни с ×.</p>
       {(keep.length > 0 || added.length > 0) && (
         <ul className="photo-picks">
-          {keep.map((url, index) => (
-            <li key={url}>
-              <img src={url} alt="" />
-              <button type="button" aria-label={`Махни снимка ${index + 1}`} onClick={() => setKeep((current) => current.filter((item) => item !== url))}>×</button>
-            </li>
-          ))}
+          {slots.map((slot) => slot.kind === 'gap' ? <li key="gap" className="photo-gap" aria-hidden="true" /> : photoTile(slot.url, false))}
+          {lift && photoTile(lift.url, true)}
           {added.map((photo, index) => (
             <li key={photo.key}>
               <img src={photo.preview} alt="" />

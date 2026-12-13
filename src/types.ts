@@ -25,9 +25,24 @@ export type Product = {
   price: number
   imageUrl: string
   images: string[]
+  focus: number[]
   unitLabel: string
   occasion: Occasion
   ingredients: string
+}
+
+export function shopImages(product: { imageUrl: string; images?: string[] | null; focus?: number[] | null }) {
+  const urls = product.images?.length ? product.images : [product.imageUrl]
+  return urls.map((url, index) => ({ url, focusY: product.focus?.[index] ?? 50 }))
+}
+
+const CARD_RATIO = 3 / 4
+
+export function cardFit(width: number, height: number): 'contain' | 'cover' {
+  if (width < 1 || height < 1) {
+    return 'contain'
+  }
+  return width / height > CARD_RATIO ? 'contain' : 'cover'
 }
 
 export type Profile = {
@@ -36,8 +51,6 @@ export type Profile = {
   lastName: string
   email: string
   phone: string
-  city: string | null
-  address: string | null
   role: 'CUSTOMER' | 'ADMIN'
 }
 

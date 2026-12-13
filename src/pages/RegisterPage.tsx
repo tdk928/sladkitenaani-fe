@@ -45,8 +45,6 @@ export function RegisterPage() {
         email,
         password: String(data.get('password')),
         phone: String(data.get('phone')),
-        city: String(data.get('city')),
-        address: String(data.get('address') || ''),
       })
       navigate('/')
     } catch (reason) {
@@ -82,14 +80,6 @@ export function RegisterPage() {
         <label>
           Телефон
           <input name="phone" required autoComplete="tel" placeholder="087, 088 или 089, или +359" />
-        </label>
-        <label>
-          Населено място
-          <input name="city" maxLength={120} autoComplete="address-level2" placeholder="Населено място" />
-        </label>
-        <label>
-          Адрес
-          <textarea name="address" rows={4} maxLength={1000} autoComplete="street-address" placeholder="Адрес за доставка" />
         </label>
         {error && <p className="alert">{error}</p>}
         <button className="solid" type="submit" disabled={pending}>{pending ? 'Записване…' : 'Създай профил'}</button>

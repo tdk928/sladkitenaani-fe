@@ -50,9 +50,9 @@ export function CheckoutPage() {
   const { profile, updateProfile } = useAuth()
   const { lines, total, clear } = useCart()
   const [asGuest, setAsGuest] = useState(false)
-  const [delivery, setDelivery] = useState<DeliveryMethod | null>(isYambol(profile?.city ?? '') ? 'ADDRESS' : null)
-  const [city, setCity] = useState(() => cyrillicCity(profile?.city ?? ''))
-  const [address, setAddress] = useState(profile?.address ?? '')
+  const [delivery, setDelivery] = useState<DeliveryMethod | null>(null)
+  const [city, setCity] = useState('')
+  const [address, setAddress] = useState('')
   const [quote, setQuote] = useState<DeliveryQuote>(FALLBACK_QUOTE)
   const [offices, setOffices] = useState<CourierOffice[]>([])
   const [officesNote, setOfficesNote] = useState('')
@@ -238,8 +238,6 @@ export function CheckoutPage() {
           firstName: String(data.get('firstName')),
           lastName: String(data.get('lastName')),
           phone: order.phone,
-          city: city.trim(),
-          address: address.trim(),
         })
       }
       clear()

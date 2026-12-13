@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import { useCart } from '../cart'
-import { euro, MINIMUM_ORDER } from '../types'
+import { euro, MINIMUM_ORDER, shopImages } from '../types'
 
 export function CartPage() {
   const { lines, setQuantity, total } = useCart()
@@ -28,7 +28,7 @@ export function CartPage() {
         <ul className="lines">
           {lines.map((line) => (
             <li key={line.product.id}>
-              <img src={line.product.imageUrl} alt="" />
+              <img src={line.product.imageUrl} alt="" style={{ objectPosition: `center ${shopImages(line.product)[0].focusY}%` }} />
               <div>
                 <h2>{line.product.name}</h2>
                 <p>{euro(line.product.price)} · {line.product.unitLabel}</p>

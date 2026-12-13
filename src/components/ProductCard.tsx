@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 import { useAuth } from '../auth'
 import { useCart } from '../cart'
-import { euro } from '../types'
+import { cardFit, euro, shopImages } from '../types'
 import type { Product } from '../types'
 
 export function ProductActions({ product }: { product: Product }) {
@@ -24,10 +24,18 @@ export function ProductActions({ product }: { product: Product }) {
 }
 
 export function ProductCard({ product }: { product: Product }) {
+  const cover = shopImages(product)[0]
   return (
     <article className="card">
       <Link className="card-open" to={`/products/${product.id}`}>
-        <img src={product.images?.[0] ?? product.imageUrl} alt="" />
+        <img
+          src={cover.url}
+          alt=""
+          style={{ objectPosition: `center ${cover.focusY}%` }}
+          onLoad={(event) => {
+            event.currentTarget.style.objectFit = cardFit(event.currentTarget.naturalWidth, event.currentTarget.naturalHeight)
+          }}
+        />
         <div>
           {product.unitLabel && <p className="unit">{product.unitLabel}</p>}
           <h3>{product.name}</h3>
