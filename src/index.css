@@ -111,7 +111,7 @@ p { margin: 0 0 0.8rem; }
   background: #fff1d6;
   color: #6b4a16;
 }
-.hero .minimum { margin: 0 0 0.95rem; background: rgba(255, 241, 214, 0.94); }
+.hero .minimum { margin: 0 0 0.95rem; background: var(--pine); color: white; }
 .solid:disabled { background: #cfc4b6; border-color: #cfc4b6; color: #6d5c4e; cursor: not-allowed; }
 
 .wrap { padding: 3.2rem 6vw 4rem; }
