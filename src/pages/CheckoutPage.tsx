@@ -75,12 +75,12 @@ export function CheckoutPage() {
   }, [])
 
   useEffect(() => {
-    if (isYambol(city)) {
-      setDelivery('ADDRESS')
-      setAddress('')
+    if (!isYambol(city)) {
       return
     }
-    setDelivery((current) => (current === 'ADDRESS' ? null : current))
+    // Ако клиентът сам напише Ямбол, остава само лично вземане.
+    setDelivery((current) => (current === 'ADDRESS' ? current : 'ADDRESS'))
+    setAddress('')
   }, [city])
 
   useEffect(() => {
@@ -210,6 +210,17 @@ export function CheckoutPage() {
     setOfficeName('')
   }
 
+  function chooseCourier(method: Exclude<DeliveryMethod, 'ADDRESS'>) {
+    setDelivery(method)
+    setOfficeName('')
+    // Изход от лично вземане: отключване на полетата и чистене на Ямбол,
+    // иначе useEffect пак би върнал ADDRESS.
+    if (pickup || isYambol(city)) {
+      setCity('')
+      setAddress('')
+    }
+  }
+
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!isCyrillicCity(city)) {
@@ -327,29 +338,29 @@ export function CheckoutPage() {
           />
         </label>
         <fieldset className="fares">
-          <legend>Къде да пътуват</legend>
+          <legend>Адрес за доставка</legend>
           <label className="radio fare fare-free">
             <input type="radio" name="delivery" checked={delivery === 'ADDRESS'} onChange={choosePickup} />
             <span>Лично вземане от адрес в Ямбол</span>
             <em>безплатно</em>
           </label>
           <label className="radio fare">
-            <input type="radio" name="delivery" checked={delivery === 'ECONT_ADDRESS'} disabled={yambol} onChange={() => setDelivery('ECONT_ADDRESS')} />
+            <input type="radio" name="delivery" checked={delivery === 'ECONT_ADDRESS'} onChange={() => chooseCourier('ECONT_ADDRESS')} />
             <span>До адрес с Еконт</span>
             <em>{euro(quote.econtAddress)}</em>
           </label>
           <label className="radio fare">
-            <input type="radio" name="delivery" checked={delivery === 'SPEEDY_ADDRESS'} disabled={yambol} onChange={() => setDelivery('SPEEDY_ADDRESS')} />
+            <input type="radio" name="delivery" checked={delivery === 'SPEEDY_ADDRESS'} onChange={() => chooseCourier('SPEEDY_ADDRESS')} />
             <span>До адрес със Спиди</span>
             <em>{euro(quote.speedyAddress)}</em>
           </label>
           <label className="radio fare">
-            <input type="radio" name="delivery" checked={delivery === 'ECONT_OFFICE'} disabled={yambol} onChange={() => setDelivery('ECONT_OFFICE')} />
+            <input type="radio" name="delivery" checked={delivery === 'ECONT_OFFICE'} onChange={() => chooseCourier('ECONT_OFFICE')} />
             <span>Офис на Еконт</span>
             <em>{euro(quote.econtOffice)}</em>
           </label>
           <label className="radio fare">
-            <input type="radio" name="delivery" checked={delivery === 'SPEEDY_OFFICE'} disabled={yambol} onChange={() => setDelivery('SPEEDY_OFFICE')} />
+            <input type="radio" name="delivery" checked={delivery === 'SPEEDY_OFFICE'} onChange={() => chooseCourier('SPEEDY_OFFICE')} />
             <span>Офис на Спиди</span>
             <em>{euro(quote.speedyOffice)}</em>
           </label>
