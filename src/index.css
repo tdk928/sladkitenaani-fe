@@ -294,6 +294,15 @@ html:has(.product-wrap) main,
   display: inline-flex;
   justify-content: center;
 }
+.chip.danger {
+  background: #f8e4e6;
+  color: var(--berry);
+  border-color: #efc7cc;
+}
+.chip.danger:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
 .solid { border-radius: 999px; padding: 0.75rem 1.15rem; }
 .grid { display: grid; grid-template-columns: 1fr; gap: 1rem; }
 .card {

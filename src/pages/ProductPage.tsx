@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, useNavigate, useParams } from 'react-router'
 import { api } from '../api'
 import { useAuth } from '../auth'
 import { ProductActions } from '../components/ProductCard'
@@ -524,6 +524,7 @@ function BackLink() {
 
 export function ProductPage() {
   const { id } = useParams()
+  const navigate = useNavigate()
   const { profile } = useAuth()
   const admin = profile?.role === 'ADMIN'
   const [product, setProduct] = useState<Product | null>(null)
@@ -531,6 +532,25 @@ export function ProductPage() {
   const [shape, setShape] = useState<PhotoShape | null>(null)
   const [gallery, setGallery] = useState<string[] | null>(null)
   const [editing, setEditing] = useState(false)
+  const [removing, setRemoving] = useState(false)
+
+  async function removeProduct() {
+    if (!product || removing) {
+      return
+    }
+    if (!window.confirm(`Изтрий „${product.name}“ от витрината?`)) {
+      return
+    }
+    setRemoving(true)
+    setError('')
+    try {
+      await api(`/api/admin/products/${product.id}`, { method: 'DELETE' })
+      navigate('/#vitri')
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Продуктът не се изтри.')
+      setRemoving(false)
+    }
+  }
 
   useEffect(() => {
     if (!id) {
@@ -589,6 +609,11 @@ export function ProductPage() {
                     {product.unitLabel && <p className="unit">{product.unitLabel}</p>}
                     <div className="sheet-heading-actions">
                       {admin && <button type="button" className="chip" onClick={() => setEditing(true)}>Редактирай</button>}
+                      {admin && (
+                        <button type="button" className="chip danger" disabled={removing} onClick={() => void removeProduct()}>
+                          {removing ? 'Изтривам…' : 'Изтрий'}
+                        </button>
+                      )}
                       <BackLink />
                     </div>
                   </div>
