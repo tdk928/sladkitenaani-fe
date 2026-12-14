@@ -369,17 +369,7 @@ function PhotoDesk({ product, onSaved, onDraft }: { product: Product; onSaved: (
           <input type="file" accept="image/*" multiple onChange={onPick} />
         </label>
         {cover && (
-          <button
-            type="button"
-            className="chip"
-            disabled={focus === 50}
-            onClick={() => {
-              setFocus(50)
-              if (keep[0]) {
-                focusByUrl.current.set(keep[0], 50)
-              }
-            }}
-          >
+          <button type="button" className="chip" disabled={focus === 50} onClick={() => setFocus(50)}>
             Центрирай
           </button>
         )}
