@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { api } from '../api'
 import { byNewest, euro, isYambol, STATUS_LABEL } from '../types'
 import type { Order, OrderItem, OrderStatus } from '../types'
@@ -6,7 +6,7 @@ import type { Order, OrderItem, OrderStatus } from '../types'
 const STATUSES = Object.keys(STATUS_LABEL) as OrderStatus[]
 
 const DELIVERY_LABEL = {
-  ADDRESS: 'До адрес',
+  ADDRESS: 'Лично вземане от адрес в Ямбол',
   ECONT_ADDRESS: 'Еконт до адрес',
   SPEEDY_ADDRESS: 'Спиди до адрес',
   ECONT_OFFICE: 'Еконт до офис',
@@ -22,81 +22,6 @@ function deliveryLine(order: { deliveryMethod: keyof typeof DELIVERY_LABEL; offi
     return `${where} · безплатна`
   }
   return where
-}
-
-function isoDate(value: string) {
-  const match = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec(value)
-  return match ? `${match[3]}-${match[2]}-${match[1]}` : ''
-}
-
-function todayIso() {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Europe/Sofia',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(new Date())
-}
-
-function ReadyDate({ order, onSaved }: { order: Order; onSaved: (order: Order) => void }) {
-  const inputRef = useRef<HTMLInputElement>(null)
-  const [pending, setPending] = useState(false)
-  const [error, setError] = useState('')
-
-  function openPicker() {
-    const input = inputRef.current
-    if (!input || pending) return
-    try {
-      input.showPicker()
-    } catch {
-      input.focus()
-      input.click()
-    }
-  }
-
-  async function change(value: string) {
-    if (!value || value === isoDate(order.readyOn)) return
-    if (value < todayIso()) {
-      if (inputRef.current) inputRef.current.value = isoDate(order.readyOn)
-      setError('Датата не може да е в миналото.')
-      return
-    }
-    setPending(true)
-    setError('')
-    try {
-      const updated = await api<Order>(`/api/admin/orders/${order.id}/ready-on`, {
-        method: 'PATCH',
-        body: JSON.stringify({ readyOn: value }),
-      })
-      onSaved(updated)
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Датата не се смени.')
-    } finally {
-      setPending(false)
-    }
-  }
-
-  return (
-    <li>
-      <div className="ready-date">
-        <span>Готови за</span>
-        <button type="button" onClick={openPicker} disabled={pending}>
-          {pending ? 'Записвам…' : order.readyOn}
-        </button>
-        <input
-          ref={inputRef}
-          type="date"
-          tabIndex={-1}
-          aria-label={`Смени датата за готовност. Сега е ${order.readyOn}`}
-          min={todayIso()}
-          value={isoDate(order.readyOn)}
-          disabled={pending}
-          onChange={(event) => void change(event.target.value)}
-        />
-      </div>
-      {error && <em className="ready-error">{error}</em>}
-    </li>
-  )
 }
 
 type DraftLine = {
@@ -343,10 +268,6 @@ export function AdminPage() {
               <ul className="facts">
                 <li><span>Бройки</span><strong>{order.itemCount} бр.</strong></li>
                 <li><span>Сума</span><strong>{euro(order.total)}</strong></li>
-                <ReadyDate
-                  order={order}
-                  onSaved={(updated) => setOrders((current) => current === null ? current : byNewest(current.map((item) => item.id === updated.id ? updated : item)))}
-                />
                 <li><span>Поръчана</span><strong>{order.createdAt}</strong></li>
               </ul>
             </div>

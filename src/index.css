@@ -404,6 +404,11 @@ input, textarea, select {
   padding: 0.85rem 0.9rem;
   font-size: 1.05rem;
 }
+input:disabled, textarea:disabled {
+  background: #f3ebe0;
+  color: #6d5c4e;
+  cursor: not-allowed;
+}
 textarea { min-height: 8.5rem; resize: vertical; }
 input::placeholder, textarea::placeholder { color: #6b5848; opacity: 1; }
 fieldset { border: 1px solid var(--line); border-radius: 0.9rem; display: grid; gap: 0.4rem; }

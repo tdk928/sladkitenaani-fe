@@ -5,7 +5,7 @@ import { byNewest, euro, isYambol, STATUS_LABEL } from '../types'
 import type { History } from '../types'
 
 const DELIVERY_LABEL = {
-  ADDRESS: 'До адрес',
+  ADDRESS: 'Лично вземане от адрес в Ямбол',
   ECONT_ADDRESS: 'Еконт до адрес',
   SPEEDY_ADDRESS: 'Спиди до адрес',
   ECONT_OFFICE: 'Еконт до офис',
@@ -70,7 +70,6 @@ export function OrdersPage() {
               <ul className="facts">
                 <li><span>Бройки</span><strong>{order.itemCount} бр.</strong></li>
                 <li><span>Сума</span><strong>{euro(order.total)}</strong></li>
-                <li><span>Готови за</span><strong>{order.readyOn}</strong></li>
                 <li><span>Поръчана</span><strong>{order.createdAt}</strong></li>
               </ul>
             </div>

@@ -75,7 +75,6 @@ export type Order = {
   address: string
   deliveryMethod: DeliveryMethod
   officeName: string | null
-  readyOn: string
   note: string | null
   total: number
   deliveryFee: number
@@ -134,10 +133,4 @@ export const MINIMUM_ORDER = 10
 
 export function euro(value: number) {
   return new Intl.NumberFormat('bg-BG', { style: 'currency', currency: 'EUR' }).format(value)
-}
-
-export function tomorrow() {
-  const date = new Date()
-  date.setDate(date.getDate() + 1)
-  return date.toISOString().slice(0, 10)
 }

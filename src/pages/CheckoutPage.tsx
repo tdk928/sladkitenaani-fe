@@ -4,7 +4,7 @@ import { Link } from 'react-router'
 import { api } from '../api'
 import { useAuth } from '../auth'
 import { useCart } from '../cart'
-import { cyrillicCity, euro, isCyrillicCity, isYambol, MINIMUM_ORDER, tomorrow } from '../types'
+import { cyrillicCity, euro, isCyrillicCity, isYambol, MINIMUM_ORDER } from '../types'
 import type { CourierOffice, DeliveryMethod, DeliveryQuote, Order } from '../types'
 
 const FALLBACK_QUOTE: DeliveryQuote = {
@@ -16,7 +16,7 @@ const FALLBACK_QUOTE: DeliveryQuote = {
 }
 
 const FARE_NAME: Record<DeliveryMethod, string> = {
-  ADDRESS: 'Доставка в Ямбол',
+  ADDRESS: 'Лично вземане от адрес в Ямбол',
   ECONT_ADDRESS: 'Еконт до адрес',
   SPEEDY_ADDRESS: 'Спиди до адрес',
   ECONT_OFFICE: 'Еконт до офис',
@@ -61,9 +61,12 @@ export function CheckoutPage() {
   const [done, setDone] = useState<Order | null>(null)
   const [shopPhone, setShopPhone] = useState('')
   const yambol = isYambol(city)
+  const pickup = delivery === 'ADDRESS'
   const fee = chosenFee(delivery, yambol, quote)
-  const toAddress = delivery === 'ADDRESS' || delivery === 'ECONT_ADDRESS' || delivery === 'SPEEDY_ADDRESS'
-  const addressMissing = toAddress && address.trim() === ''
+  const toCourierAddress = delivery === 'ECONT_ADDRESS' || delivery === 'SPEEDY_ADDRESS'
+  const toOffice = delivery === 'ECONT_OFFICE' || delivery === 'SPEEDY_OFFICE'
+  const cityReadyForOffices = city.trim().length >= 2
+  const addressMissing = toCourierAddress && address.trim() === ''
 
   useEffect(() => {
     api<{ phone: string }>('/api/shop')
@@ -74,6 +77,7 @@ export function CheckoutPage() {
   useEffect(() => {
     if (isYambol(city)) {
       setDelivery('ADDRESS')
+      setAddress('')
       return
     }
     setDelivery((current) => (current === 'ADDRESS' ? null : current))
@@ -103,12 +107,12 @@ export function CheckoutPage() {
 
   useEffect(() => {
     setOfficeName('')
-    if (delivery !== 'ECONT_OFFICE' && delivery !== 'SPEEDY_OFFICE') {
+    if (!toOffice) {
       setOffices([])
       setOfficesNote('')
       return
     }
-    if (city.trim().length < 2) {
+    if (!cityReadyForOffices) {
       setOffices([])
       setOfficesNote('Напиши населеното място, за да се покажат офисите.')
       return
@@ -116,7 +120,7 @@ export function CheckoutPage() {
     let active = true
     setOfficesNote('Зареждане на офисите…')
     const handle = setTimeout(() => {
-      const params = new URLSearchParams({ courier: delivery, city: city.trim() })
+      const params = new URLSearchParams({ courier: delivery!, city: city.trim() })
       api<CourierOffice[]>(`/api/offices?${params}`)
         .then((found) => {
           if (!active) {
@@ -137,7 +141,7 @@ export function CheckoutPage() {
       active = false
       clearTimeout(handle)
     }
-  }, [delivery, city])
+  }, [delivery, city, toOffice, cityReadyForOffices])
 
   if (lines.length === 0 && !done) {
     return (
@@ -199,6 +203,13 @@ export function CheckoutPage() {
     )
   }
 
+  function choosePickup() {
+    setDelivery('ADDRESS')
+    setCity('Ямбол')
+    setAddress('')
+    setOfficeName('')
+  }
+
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!isCyrillicCity(city)) {
@@ -206,15 +217,23 @@ export function CheckoutPage() {
       return
     }
     if (yambol && delivery !== 'ADDRESS') {
-      setError('За Ямбол доставката е безплатна до адрес.')
+      setError('За Ямбол е лично вземане от адрес.')
       return
     }
     if (delivery === null || fee === null) {
       setError('Избери как да пътуват сладките.')
       return
     }
-    if (toAddress && address.trim() === '') {
+    if (toCourierAddress && address.trim() === '') {
       setError('Напишете адрес за доставка.')
+      return
+    }
+    if (toOffice && !cityReadyForOffices) {
+      setError('Напишете населеното място, за да изберете офис.')
+      return
+    }
+    if (toOffice && officeName.trim() === '') {
+      setError('Изберете офис на куриера.')
       return
     }
     const data = new FormData(event.currentTarget)
@@ -229,10 +248,9 @@ export function CheckoutPage() {
           phone: data.get('phone'),
           email: data.get('email'),
           city: city.trim(),
-          address: address.trim(),
+          address: pickup ? '' : address.trim(),
           deliveryMethod: delivery,
           officeName,
-          readyOn: data.get('readyOn'),
           note: data.get('note'),
           saveToProfile: data.get('saveToProfile') === 'on',
           items: lines.map((line) => ({ productId: line.product.id, quantity: line.quantity })),
@@ -281,17 +299,38 @@ export function CheckoutPage() {
         </label>
         <label>
           Населено място
-          <input name="city" required value={city} onChange={(event) => setCity(cyrillicCity(event.target.value))} autoComplete="address-level2" placeholder="Населено място" lang="bg" />
+          <input
+            name="city"
+            required
+            value={city}
+            onChange={(event) => setCity(cyrillicCity(event.target.value))}
+            autoComplete="address-level2"
+            placeholder={toOffice ? 'Напиши мястото, за да се покажат офисите' : 'Населено място'}
+            lang="bg"
+            readOnly={pickup}
+            disabled={pickup}
+          />
         </label>
         <label>
           Адрес
-          <textarea name="address" rows={4} required={toAddress} maxLength={1000} value={address} onChange={(event) => setAddress(event.target.value)} autoComplete="street-address" placeholder="Адрес за доставка" />
+          <textarea
+            name="address"
+            rows={4}
+            required={toCourierAddress}
+            maxLength={1000}
+            value={address}
+            onChange={(event) => setAddress(event.target.value)}
+            autoComplete="street-address"
+            placeholder={pickup ? 'Не е нужен при лично вземане' : 'Адрес за доставка'}
+            readOnly={pickup}
+            disabled={pickup}
+          />
         </label>
         <fieldset className="fares">
           <legend>Къде да пътуват</legend>
           <label className="radio fare fare-free">
-            <input type="radio" name="delivery" checked={delivery === 'ADDRESS'} onChange={() => setDelivery('ADDRESS')} />
-            <span>До адрес в Ямбол</span>
+            <input type="radio" name="delivery" checked={delivery === 'ADDRESS'} onChange={choosePickup} />
+            <span>Лично вземане от адрес в Ямбол</span>
             <em>безплатно</em>
           </label>
           <label className="radio fare">
@@ -315,24 +354,24 @@ export function CheckoutPage() {
             <em>{euro(quote.speedyOffice)}</em>
           </label>
         </fieldset>
-        {(delivery === 'ECONT_OFFICE' || delivery === 'SPEEDY_OFFICE') && (
-          <label>
-            Офис
-            <select value={officeName} onChange={(event) => setOfficeName(event.target.value)} required>
-              <option value="">Избери офис</option>
-              {offices.map((office) => (
-                <option key={`${office.city}-${office.name}`} value={office.name}>
-                  {office.address ? `${office.name} — ${office.address}` : office.name}
-                </option>
-              ))}
-            </select>
-            {officesNote && <span className="hint">{officesNote}</span>}
-          </label>
+        {toOffice && (
+          cityReadyForOffices ? (
+            <label>
+              Офис
+              <select value={officeName} onChange={(event) => setOfficeName(event.target.value)} required>
+                <option value="">Избери офис</option>
+                {offices.map((office) => (
+                  <option key={`${office.city}-${office.name}`} value={office.name}>
+                    {office.address ? `${office.name} — ${office.address}` : office.name}
+                  </option>
+                ))}
+              </select>
+              {officesNote && <span className="hint">{officesNote}</span>}
+            </label>
+          ) : (
+            <p className="hint">Напиши населеното място по-горе, за да се покажат офисите на куриера.</p>
+          )
         )}
-        <label>
-          За коя дата да са готови
-          <input name="readyOn" type="date" required min={tomorrow()} defaultValue={tomorrow()} />
-        </label>
         <label>
           Бележка
           <textarea name="note" rows={3} placeholder="Алергии, час за обаждане или нещо важно" />
