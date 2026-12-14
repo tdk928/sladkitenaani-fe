@@ -129,7 +129,15 @@ export function NewProductPage() {
         </div>
         <label>
           Цена в евро
-          <input name="price" type="number" required min="0.01" step="0.01" placeholder="8.50" />
+          <input
+            name="price"
+            type="number"
+            required
+            min="0.01"
+            step="0.01"
+            placeholder="8.50"
+            onWheel={(event) => event.currentTarget.blur()}
+          />
         </label>
         <label>
           Второ описание

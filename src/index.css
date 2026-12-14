@@ -117,6 +117,8 @@ p { margin: 0 0 0.8rem; }
 .wrap { padding: 3.2rem 6vw 4rem; }
 .narrow { max-width: 40rem; margin: 0 auto; }
 .section-head, .cart-layout, .checkout { display: grid; gap: 1.5rem; }
+#vitri .section-head { margin-bottom: 1.6rem; }
+#vitri .chips { margin-bottom: 0; }
 .chips { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
 .top nav a, .top nav button.text { padding: 0.35rem 0.75rem; border-radius: 999px; }
 .top nav a.active { background: #f8e7ea; color: var(--berry); }

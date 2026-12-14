@@ -350,7 +350,7 @@ function PhotoDesk({ product, onSaved, onDraft }: { product: Product; onSaved: (
           />
         </div>
       )}
-      <p className="hint">Хвани снимка и я плъзни до мястото ѝ. Другите се отдръпват. Първата се вижда в списъка. В голямата рамка само я центрираш. Махни с ×.</p>
+      <p className="hint">Хвани снимка и я плъзни до мястото ѝ. Другите се отдръпват. Първата се вижда в списъка. В голямата рамка я местиш нагоре/надолу или натисни „Центрирай“. Махни с ×.</p>
       {(keep.length > 0 || added.length > 0) && (
         <ul className="photo-picks">
           {slots.map((slot) => slot.kind === 'gap' ? <li key="gap" className="photo-gap" aria-hidden="true" /> : photoTile(slot.url, false))}
@@ -368,6 +368,21 @@ function PhotoDesk({ product, onSaved, onDraft }: { product: Product; onSaved: (
           Добави снимки
           <input type="file" accept="image/*" multiple onChange={onPick} />
         </label>
+        {cover && (
+          <button
+            type="button"
+            className="chip"
+            disabled={focus === 50}
+            onClick={() => {
+              setFocus(50)
+              if (keep[0]) {
+                focusByUrl.current.set(keep[0], 50)
+              }
+            }}
+          >
+            Центрирай
+          </button>
+        )}
         {dirty && (
           <button type="button" className="solid" disabled={pending} onClick={() => void save()}>
             {pending ? 'Записвам…' : 'Запази снимките'}
@@ -490,7 +505,16 @@ function ProductEditor({
       </div>
       <label>
         Цена в евро
-        <input value={price} type="number" required min="0.01" step="0.01" inputMode="decimal" onChange={(event) => setPrice(event.target.value)} />
+        <input
+          value={price}
+          type="number"
+          required
+          min="0.01"
+          step="0.01"
+          inputMode="decimal"
+          onChange={(event) => setPrice(event.target.value)}
+          onWheel={(event) => event.currentTarget.blur()}
+        />
       </label>
       <fieldset className="fares">
         <legend>Повод</legend>
