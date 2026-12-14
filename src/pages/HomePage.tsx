@@ -2,11 +2,9 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { api } from '../api'
 import { ProductCard } from '../components/ProductCard'
-import { OCCASIONS } from '../types'
-import type { Occasion, Product } from '../types'
+import type { Product } from '../types'
 
 export function HomePage() {
-  const [occasion, setOccasion] = useState<Occasion>('CHRISTMAS')
   const [products, setProducts] = useState<Product[]>([])
   const [error, setError] = useState('')
   const [loaded, setLoaded] = useState(false)
@@ -15,7 +13,7 @@ export function HomePage() {
     let active = true
     setLoaded(false)
     setError('')
-    api<Product[]>(`/api/products?occasion=${occasion}`)
+    api<Product[]>('/api/products')
       .then((next) => {
         if (active) {
           setProducts(next)
@@ -34,7 +32,7 @@ export function HomePage() {
     return () => {
       active = false
     }
-  }, [occasion])
+  }, [])
 
   return (
     <>
@@ -52,25 +50,13 @@ export function HomePage() {
       <section id="vitri" className="wrap">
         <div className="section-head">
           <p className="minimum">Минимална поръчка 10 €</p>
-          <div className="chips" role="tablist">
-            {OCCASIONS.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                className={item.id === occasion ? 'chip on' : 'chip'}
-                onClick={() => setOccasion(item.id)}
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
         </div>
         {error && <p className="alert">{error}</p>}
         {!loaded && <p className="hint">Зареждане…</p>}
         {loaded && products.length === 0 && !error && (
           <div className="empty">
-            <h3>Още няма сладки за този повод.</h3>
-            <Link to="/" onClick={() => setOccasion('CHRISTMAS')}>Към коледните</Link>
+            <h3>Още няма сладки във витрината.</h3>
+            <Link to="/">Към началото</Link>
           </div>
         )}
         {loaded && products.length > 0 && (

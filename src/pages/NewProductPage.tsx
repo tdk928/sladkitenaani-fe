@@ -2,8 +2,7 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { api } from '../api'
-import { OCCASIONS } from '../types'
-import type { Occasion, Product } from '../types'
+import type { Product } from '../types'
 
 const MAX_PHOTOS = 8
 
@@ -15,7 +14,6 @@ type DraftPhoto = {
 
 export function NewProductPage() {
   const navigate = useNavigate()
-  const [occasion, setOccasion] = useState<Occasion>('CHRISTMAS')
   const [draft, setDraft] = useState('')
   const [ingredients, setIngredients] = useState<string[]>([])
   const [photos, setPhotos] = useState<DraftPhoto[]>([])
@@ -67,7 +65,7 @@ export function NewProductPage() {
     body.set('description', String(data.get('description')))
     body.set('price', String(data.get('price')))
     body.set('unitLabel', String(data.get('unitLabel') ?? ''))
-    body.set('occasion', occasion)
+    body.set('occasion', 'OTHER')
     for (const ingredient of ingredients) {
       body.append('ingredients', ingredient)
     }
@@ -143,15 +141,6 @@ export function NewProductPage() {
           Второ описание
           <input name="unitLabel" maxLength={80} placeholder="6 бр. или Кутия 300 г" />
         </label>
-        <fieldset className="fares">
-          <legend>Повод</legend>
-          {OCCASIONS.map((item) => (
-            <label key={item.id} className="radio fare">
-              <input type="radio" name="occasion" checked={occasion === item.id} onChange={() => setOccasion(item.id)} />
-              <span>{item.label}</span>
-            </label>
-          ))}
-        </fieldset>
         <div className="photo-upload">
           <label className="solid file-pick">
             Избери снимки

@@ -4,7 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { api } from '../api'
 import { useAuth } from '../auth'
 import { ProductActions } from '../components/ProductCard'
-import { OCCASIONS, cardFit, euro, ingredientWords, shopImages } from '../types'
+import { cardFit, euro, ingredientWords, shopImages } from '../types'
 import type { Product } from '../types'
 
 const MAX_PHOTOS = 8
@@ -401,7 +401,6 @@ function ProductEditor({
   const [ingredients, setIngredients] = useState(() => ingredientWords(product.ingredients))
   const [price, setPrice] = useState(String(product.price))
   const [unitLabel, setUnitLabel] = useState(product.unitLabel)
-  const [occasion, setOccasion] = useState<Product['occasion']>(product.occasion)
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
 
@@ -435,7 +434,7 @@ function ProductEditor({
           description: description.trim(),
           price: amount,
           unitLabel: unitLabel.trim(),
-          occasion,
+          occasion: product.occasion,
           ingredients,
         }),
       })
@@ -506,15 +505,6 @@ function ProductEditor({
           onWheel={(event) => event.currentTarget.blur()}
         />
       </label>
-      <fieldset className="fares">
-        <legend>Повод</legend>
-        {OCCASIONS.map((item) => (
-          <label key={item.id} className="radio fare">
-            <input type="radio" name="occasion" checked={occasion === item.id} onChange={() => setOccasion(item.id)} />
-            <span>{item.label}</span>
-          </label>
-        ))}
-      </fieldset>
       {photos}
       {error && <p className="alert">{error}</p>}
       <div className="editor-actions">
