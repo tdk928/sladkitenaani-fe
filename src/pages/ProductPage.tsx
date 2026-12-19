@@ -3,6 +3,7 @@ import type { FormEvent, ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { api } from '../api'
 import { useAuth } from '../auth'
+import { ImageIcon, PencilIcon, PlusIcon, TargetIcon, TrashIcon } from '../components/Icons'
 import { ProductActions } from '../components/ProductCard'
 import { cardFit, euro, ingredientWords, shopImages } from '../types'
 import type { Product } from '../types'
@@ -304,7 +305,8 @@ function PhotoDesk({ product, onSaved, onDraft }: { product: Product; onSaved: (
   }
 
   return (
-    <div className="photo-desk">
+    <section className="photo-desk">
+      <h3><ImageIcon />Снимки</h3>
       {cover && (
         <div
           className="cover-frame"
@@ -365,12 +367,12 @@ function PhotoDesk({ product, onSaved, onDraft }: { product: Product; onSaved: (
       )}
       <div className="photo-desk-actions">
         <label className="chip file-pick">
-          Добави снимки
+          <PlusIcon />Добави снимки
           <input type="file" accept="image/*" multiple onChange={onPick} />
         </label>
         {cover && (
           <button type="button" className="chip" disabled={focus === 50} onClick={() => setFocus(50)}>
-            Центрирай
+            <TargetIcon />Центрирай
           </button>
         )}
         {dirty && (
@@ -380,7 +382,7 @@ function PhotoDesk({ product, onSaved, onDraft }: { product: Product; onSaved: (
         )}
       </div>
       {error && <p className="alert">{error}</p>}
-    </div>
+    </section>
   )
 }
 
@@ -480,7 +482,7 @@ function ProductEditor({
             }}
           />
         </label>
-        <button type="button" className="solid" onClick={addIngredient}>Добави</button>
+        <button type="button" className="chip" onClick={addIngredient}><PlusIcon />Добави в състава</button>
         {ingredients.length > 0 && (
           <ul className="ingredient-list">
             {ingredients.map((word, index) => (
@@ -612,15 +614,18 @@ export function ProductPage() {
                   <div className="sheet-heading">
                     {product.unitLabel && <p className="unit">{product.unitLabel}</p>}
                     <div className="sheet-heading-actions">
-                      {admin && <button type="button" className="chip" onClick={() => setEditing(true)}>Редактирай</button>}
-                      {admin && (
-                        <button type="button" className="chip danger" disabled={removing} onClick={() => void removeProduct()}>
-                          {removing ? 'Изтривам…' : 'Изтрий'}
-                        </button>
-                      )}
                       <BackLink />
                     </div>
                   </div>
+                  {admin && (
+                    <div className="admin-bar">
+                      <span>Админ</span>
+                      <button type="button" className="chip" onClick={() => setEditing(true)}><PencilIcon />Редактирай</button>
+                      <button type="button" className="chip danger" disabled={removing} onClick={() => void removeProduct()}>
+                        <TrashIcon />{removing ? 'Изтривам…' : 'Изтрий'}
+                      </button>
+                    </div>
+                  )}
                   <h1>{product.name}</h1>
                   <p>{product.description}</p>
                 </div>

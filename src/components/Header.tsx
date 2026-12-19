@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { NavLink, useLocation } from 'react-router'
 import { useAuth } from '../auth'
 import { useCart } from '../cart'
+import { BagIcon, PlusIcon } from './Icons'
 
 export function Header() {
   const { profile, logout } = useAuth()
@@ -26,8 +27,17 @@ export function Header() {
   return (
     <header className="top">
       <NavLink to="/" className="brand" onClick={() => setOpen(false)}>
-        <span>Сладките</span>
-        <strong>на Ани</strong>
+        <svg className="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
+          <circle cx="20" cy="20" r="18" />
+          <circle cx="14" cy="15" r="2.4" />
+          <circle cx="25" cy="13.5" r="1.9" />
+          <circle cx="26.5" cy="24" r="2.6" />
+          <circle cx="15.5" cy="26" r="1.9" />
+        </svg>
+        <span className="brand-text">
+          <span>Сладките</span>
+          <strong>на Ани</strong>
+        </span>
       </NavLink>
       <button
         type="button"
@@ -45,14 +55,15 @@ export function Header() {
         <NavLink to="/" end>Начало</NavLink>
         <NavLink to="/contacts">Контакти</NavLink>
         {shopper && (
-          <NavLink to="/cart">
+          <NavLink to="/cart" className="nav-cart">
+            <BagIcon />
             Количка
             {count > 0 && <em>{count}</em>}
           </NavLink>
         )}
         {profile && shopper && <NavLink to="/orders">Поръчки</NavLink>}
         {profile?.role === 'ADMIN' && <NavLink to="/admin" end>Админ</NavLink>}
-        {profile?.role === 'ADMIN' && <NavLink className="solid" to="/admin/products">Нов продукт</NavLink>}
+        {profile?.role === 'ADMIN' && <NavLink className="solid" to="/admin/products"><PlusIcon />Нов продукт</NavLink>}
         {profile
           ? <button type="button" className="text" onClick={() => { setOpen(false); void logout() }}>Изход</button>
           : <NavLink to="/login">Вход</NavLink>}

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { api } from '../api'
 import { byNewest, euro, isYambol, STATUS_LABEL } from '../types'
 import type { Order, OrderItem, OrderStatus } from '../types'
+import { CalendarIcon, NoteIcon, PhoneIcon, PinIcon, TrashIcon, TruckIcon } from '../components/Icons'
 
 const STATUSES = Object.keys(STATUS_LABEL) as OrderStatus[]
 
@@ -105,34 +106,44 @@ function ItemEditor({ order, onSaved }: { order: Order; onSaved: (order: Order) 
   }
 
   return (
-    <div className="item-edit">
+    <section className="panel item-edit">
+      <h3>Продукти</h3>
       <ul>
         {lines.map((line) => (
           <li key={line.key}>
-            <span>{line.name}</span>
+            <span className="line-name">{line.name}</span>
+            <span className="line-price">{euro(line.unitPrice * line.quantity)}</span>
             <div className="line-actions">
               <div className="stepper">
                 <button type="button" aria-label={`Намали ${line.name}`} disabled={line.quantity <= 1} onClick={() => setQuantity(line.key, line.quantity - 1)}>−</button>
                 <span>{line.quantity}</span>
                 <button type="button" aria-label={`Увеличи ${line.name}`} disabled={line.quantity >= 99} onClick={() => setQuantity(line.key, line.quantity + 1)}>+</button>
               </div>
-              <button type="button" className="remove" onClick={() => { setLines((current) => current.filter((item) => item.key !== line.key)); setSaved(false) }}>
-                Махни
+              <button
+                type="button"
+                className="remove"
+                aria-label={`Махни ${line.name}`}
+                title="Махни от поръчката"
+                onClick={() => { setLines((current) => current.filter((item) => item.key !== line.key)); setSaved(false) }}
+              >
+                <TrashIcon />
               </button>
             </div>
           </li>
         ))}
       </ul>
-      <div className="item-save">
-        <button type="button" className={`save${saved ? ' saved' : ''}`} disabled={!dirty || pending || lines.length === 0} onClick={() => void save()}>
-          {pending ? 'Записвам…' : saved ? 'Записано' : 'Запази продуктите'}
-        </button>
-        {dirty && <p>След записа общата сума е {euro(goods + order.deliveryFee)}</p>}
-      </div>
+      {(dirty || pending || saved) && (
+        <div className="item-save">
+          {dirty && <p>Нова сума с доставката: <strong>{euro(goods + order.deliveryFee)}</strong></p>}
+          <button type="button" className={`save${saved ? ' saved' : ''}`} disabled={!dirty || pending || lines.length === 0} onClick={() => void save()}>
+            {pending ? 'Записвам…' : saved ? 'Записано' : 'Запази продуктите'}
+          </button>
+        </div>
+      )}
       <p className={`save-note${saved ? ' on' : ''}`} aria-live="polite">
         {saved ? 'Продуктите са записани.' : error}
       </p>
-    </div>
+    </section>
   )
 }
 
@@ -166,7 +177,8 @@ function StatusEditor({ order, onSaved }: { order: Order; onSaved: (order: Order
   }
 
   return (
-    <div className="status-dock">
+    <section className="panel status-dock">
+      <h3>Статус</h3>
       <div className="status-pills" role="radiogroup" aria-label="Статус">
         {STATUSES.map((item) => (
           <button
@@ -187,12 +199,12 @@ function StatusEditor({ order, onSaved }: { order: Order; onSaved: (order: Order
         disabled={!changed || pending}
         onClick={() => void save()}
       >
-        {pending ? 'Записвам…' : saved ? 'Записано' : 'Запази'}
+        {pending ? 'Записвам…' : saved ? 'Записано' : changed ? `Запази „${STATUS_LABEL[status]}“` : 'Избери нов статус'}
       </button>
       <p className={`save-note${saved ? ' on' : ''}`} aria-live="polite">
         {saved ? 'Статусът е записан.' : error}
       </p>
-    </div>
+    </section>
   )
 }
 
@@ -223,62 +235,67 @@ export function AdminPage() {
     <section className="wrap admin">
       <header className="admin-head">
         <div>
+          <p className="eyebrow">Кухнята</p>
           <h1>Поръчки</h1>
         </div>
         <p>{visible === null ? 'Зареждане…' : filterSummary(filter, visible.length)}</p>
       </header>
-      <div className="chips" role="tablist" aria-label="Филтър по статус">
+      <div className="status-tabs" role="tablist" aria-label="Филтър по статус">
         {STATUSES.map((status) => (
           <button
             key={status}
             type="button"
             role="tab"
             aria-selected={filter === status}
-            className={filter === status ? 'chip on' : 'chip'}
+            className={`status-tab tab-${status}${filter === status ? ' on' : ''}`}
             onClick={() => setFilter(status)}
           >
-            {STATUS_LABEL[status]}
+            <span className="tab-label">{STATUS_LABEL[status]}</span>
+            {orders && <span className="tab-count">{orders.filter((order) => order.status === status).length}</span>}
           </button>
         ))}
       </div>
       {error && <p className="alert">{error}</p>}
       <div className="orders">
         {visible?.length === 0 && (
-          <div className="glass-panel">
+          <div className="glass-panel empty-panel">
             <h2>{filterSummary(filter, 0)}</h2>
           </div>
         )}
         {visible?.map((order) => (
           <article key={order.id} className={`ticket ticket-${order.status}`}>
-            <header>
+            <header className="ticket-top">
               <div>
                 <strong>{order.orderNumber}</strong>
                 <span className={`badge badge-${order.status}`}>{STATUS_LABEL[order.status]}</span>
               </div>
+              <span className="ticket-date"><CalendarIcon />{order.createdAt}</span>
             </header>
             <div className="ticket-body">
-              <div>
+              <div className="customer">
                 <h2>{order.firstName} {order.lastName}</h2>
-                <a className="call" href={`tel:${order.phone}`}>{order.phone}</a>
-                <p>{order.city || 'Без населено място'}</p>
-                {order.address && <p>{order.address}</p>}
-                <p>{deliveryLine(order)}</p>
-                {order.note && <p className="note">{order.note}</p>}
+                <a className="call" href={`tel:${order.phone}`}><PhoneIcon />{order.phone}</a>
+                <ul className="info-rows">
+                  <li><PinIcon /><span>{order.city || 'Без населено място'}{order.address && <><br />{order.address}</>}</span></li>
+                  <li><TruckIcon /><span>{deliveryLine(order)}</span></li>
+                </ul>
+                {order.note && <p className="note"><NoteIcon />{order.note}</p>}
               </div>
-              <ul className="facts">
-                <li><span>Бройки</span><strong>{order.itemCount} бр.</strong></li>
-                <li><span>Сума</span><strong>{euro(order.total)}</strong></li>
-                <li><span>Поръчана</span><strong>{order.createdAt}</strong></li>
-              </ul>
+              <dl className="ticket-total">
+                <div><dt>Сума</dt><dd>{euro(order.total)}</dd></div>
+                <div><dt>Бройки</dt><dd>{order.itemCount} бр.</dd></div>
+              </dl>
             </div>
-            <ItemEditor
-              order={order}
-              onSaved={(updated) => setOrders((current) => current === null ? current : byNewest(current.map((item) => item.id === updated.id ? updated : item)))}
-            />
-            <StatusEditor
-              order={order}
-              onSaved={(updated) => setOrders((current) => current === null ? current : byNewest(current.map((item) => item.id === updated.id ? updated : item)))}
-            />
+            <div className="ticket-panels">
+              <ItemEditor
+                order={order}
+                onSaved={(updated) => setOrders((current) => current === null ? current : byNewest(current.map((item) => item.id === updated.id ? updated : item)))}
+              />
+              <StatusEditor
+                order={order}
+                onSaved={(updated) => setOrders((current) => current === null ? current : byNewest(current.map((item) => item.id === updated.id ? updated : item)))}
+              />
+            </div>
           </article>
         ))}
       </div>

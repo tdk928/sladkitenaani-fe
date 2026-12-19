@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { api } from '../api'
 import { byNewest, euro, isYambol, STATUS_LABEL } from '../types'
 import type { History } from '../types'
+import { CalendarIcon, NoteIcon, PhoneIcon, PinIcon, TruckIcon } from '../components/Icons'
 
 const DELIVERY_LABEL = {
   ADDRESS: 'Лично вземане от адрес в Ямбол',
@@ -51,29 +52,32 @@ export function OrdersPage() {
       <div className="orders">
         {orders?.map((order) => (
           <article key={order.id} className={`ticket ticket-${order.status}`}>
-            <header>
+            <header className="ticket-top">
               <div>
                 <strong>{order.orderNumber}</strong>
                 <span className={`badge badge-${order.status}`}>{STATUS_LABEL[order.status]}</span>
               </div>
+              <span className="ticket-date"><CalendarIcon />{order.createdAt}</span>
             </header>
             <div className="ticket-body">
-              <div>
+              <div className="customer">
                 <h2>{order.firstName} {order.lastName}</h2>
-                <a className="call" href={`tel:${order.phone}`}>{order.phone}</a>
-                <p>{order.city || 'Без населено място'}</p>
-                {order.address && <p>{order.address}</p>}
-                <p>{deliveryLine(order)}</p>
-                {order.note && <p className="note">{order.note}</p>}
+                <ul className="info-rows">
+                  <li><PhoneIcon /><span>{order.phone}</span></li>
+                  <li><PinIcon /><span>{order.city || 'Без населено място'}{order.address && <><br />{order.address}</>}</span></li>
+                  <li><TruckIcon /><span>{deliveryLine(order)}</span></li>
+                </ul>
+                {order.note && <p className="note"><NoteIcon />{order.note}</p>}
                 {order.placedAsGuest && <p className="note">Направена като гост, закачена по телефона.</p>}
               </div>
-              <ul className="facts">
-                <li><span>Бройки</span><strong>{order.itemCount} бр.</strong></li>
-                <li><span>Сума</span><strong>{euro(order.total)}</strong></li>
-                <li><span>Поръчана</span><strong>{order.createdAt}</strong></li>
-              </ul>
+              <dl className="ticket-total">
+                <div><dt>Сума</dt><dd>{euro(order.total)}</dd></div>
+                <div><dt>Бройки</dt><dd>{order.itemCount} бр.</dd></div>
+              </dl>
             </div>
-            <p className="items">{order.items.map((item) => `${item.quantity} × ${item.productName}`).join('   ·   ')}</p>
+            <ul className="items">
+              {order.items.map((item) => <li key={item.id}><b>{item.quantity} ×</b> {item.productName}</li>)}
+            </ul>
           </article>
         ))}
       </div>
