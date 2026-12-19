@@ -12,6 +12,23 @@ export function writeToken(token: string | null) {
   }
 }
 
+export const SESSION_EXPIRED = 'sladkitenaani:session-expired'
+
+export function tokenExpired(token: string) {
+  try {
+    const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
+    const { exp } = JSON.parse(atob(payload)) as { exp?: number }
+    return typeof exp !== 'number' || exp * 1000 <= Date.now()
+  } catch {
+    return true
+  }
+}
+
+function endSession() {
+  writeToken(null)
+  window.dispatchEvent(new Event(SESSION_EXPIRED))
+}
+
 export class ApiError extends Error {
   constructor(message: string) {
     super(message)
@@ -23,12 +40,20 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (typeof init.body === 'string' && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json')
   }
-  const token = readToken()
+  let token = readToken()
   const freshLogin = path === '/api/auth/login' || path === '/api/auth/register'
-  if (token && !freshLogin) {
+  if (token && !freshLogin && tokenExpired(token)) {
+    endSession()
+    token = null
+  }
+  const sendsToken = Boolean(token) && !freshLogin
+  if (sendsToken) {
     headers.set('Authorization', `Bearer ${token}`)
   }
   const response = await fetch(path, { ...init, headers })
+  if (response.status === 401 && sendsToken) {
+    endSession()
+  }
   if (response.status === 204) {
     return undefined as T
   }
