@@ -1,6 +1,6 @@
-import { createContext, useContext, useMemo, useState } from 'react'
+import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
-import { api, writeToken } from './api'
+import { api, readToken, SESSION_EXPIRED, tokenExpired, writeToken } from './api'
 import type { Profile } from './types'
 
 type RegisterInput = {
@@ -24,7 +24,10 @@ const AuthContext = createContext<AuthValue | null>(null)
 
 function storedProfile(): Profile | null {
   const raw = localStorage.getItem(PROFILE_KEY)
-  if (!raw) {
+  const token = readToken()
+  if (!raw || !token || tokenExpired(token)) {
+    writeToken(null)
+    localStorage.removeItem(PROFILE_KEY)
     return null
   }
   try {
@@ -36,6 +39,31 @@ function storedProfile(): Profile | null {
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(storedProfile)
+
+  useEffect(() => {
+    const expire = () => {
+      localStorage.removeItem(PROFILE_KEY)
+      setProfile(null)
+    }
+    const check = () => {
+      const token = readToken()
+      if (localStorage.getItem(PROFILE_KEY) && (!token || tokenExpired(token))) {
+        writeToken(null)
+        expire()
+      }
+    }
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') check()
+    }
+    window.addEventListener(SESSION_EXPIRED, expire)
+    document.addEventListener('visibilitychange', onVisible)
+    const timer = window.setInterval(check, 60_000)
+    return () => {
+      window.removeEventListener(SESSION_EXPIRED, expire)
+      document.removeEventListener('visibilitychange', onVisible)
+      window.clearInterval(timer)
+    }
+  }, [])
 
   function remember(token: string, next: Profile) {
     writeToken(token)
