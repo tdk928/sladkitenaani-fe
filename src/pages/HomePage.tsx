@@ -49,6 +49,10 @@ export function HomePage() {
 
       <section id="vitri" className="wrap">
         <div className="section-head">
+          <div>
+            <p className="eyebrow">Витрината</p>
+            <h2>Нашите сладки</h2>
+          </div>
           <p className="minimum">Минимална поръчка 10 €</p>
         </div>
         {error && <p className="alert">{error}</p>}

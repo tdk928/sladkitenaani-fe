@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { api } from '../api'
+import { ImageIcon, PlusIcon } from '../components/Icons'
 import type { Product } from '../types'
 
 const MAX_PHOTOS = 8
@@ -113,7 +114,7 @@ export function NewProductPage() {
               }}
             />
           </label>
-          <button type="button" className="solid" onClick={addIngredient}>Добави</button>
+          <button type="button" className="chip" onClick={addIngredient}><PlusIcon />Добави в състава</button>
           {ingredients.length > 0 && (
             <ul className="ingredient-list">
               {ingredients.map((word, index) => (
@@ -142,8 +143,8 @@ export function NewProductPage() {
           <input name="unitLabel" maxLength={80} placeholder="6 бр. или Кутия 300 г" />
         </label>
         <div className="photo-upload">
-          <label className="solid file-pick">
-            Избери снимки
+          <label className="chip file-pick">
+            <ImageIcon />Избери снимки
             <input type="file" accept="image/*" multiple onChange={(event) => {
               const picked = Array.from(event.target.files ?? [])
               event.target.value = ''
